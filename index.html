@@ -175,6 +175,45 @@
   .amt .tag{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--muted);margin-right:7px}
   .hint{display:none;margin-top:9px;font-size:12.5px;color:var(--minus);text-align:center;letter-spacing:.06em}
   .hint.show{display:block}
+  /* 倒數提醒：日常開銷頁下方，自己新增名稱＋每月幾號，
+     清單照還有幾天排，明天／今天到期的那行亮起來 */
+  /* 倒數區整體小小緊湊：小膠囊、小間距，不佔版面 */
+  #countdownWrap .sec{margin-top:12px;margin-bottom:6px}
+  #countList .empty{padding:12px 10px;font-size:12.5px}
+  .countRow{padding:6px 4px 6px 11px;gap:5px}
+  .countRow .t{font-size:14px}
+  .countRow .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .countRow .iconbtn{width:28px;height:28px;min-width:28px}
+  .countRow.urgent{background:rgba(233,216,166,.07)}
+  .countBadge{flex:none;border:1px solid var(--border);border-radius:999px;
+    color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;
+    padding:3px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .countRow.urgent .countBadge{border-color:transparent;background:var(--gold);color:#1c1505}
+  .calBtn{appearance:none;border:1px solid #6d5a33;border-radius:999px;flex:none;
+    background:rgba(233,216,166,.05);color:var(--plus);font-size:11px;font-weight:600;
+    letter-spacing:.02em;padding:4px 7px;min-height:26px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .calBtn:active{background:rgba(233,216,166,.14)}
+  .countFreq{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:7px}
+  .countFreq button{appearance:none;border:1px solid var(--border);background:var(--card);
+    color:var(--muted);border-radius:999px;padding:5px 2px;min-height:28px;
+    font-size:11.5px;font-weight:600;letter-spacing:.02em;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .countFreq button.on{background:var(--gold);color:#1c1505;border-color:transparent}
+  .countAdd{display:grid;grid-template-columns:1fr 66px auto;gap:6px;margin-top:6px}
+  .countAdd.dateMode{grid-template-columns:1fr 146px auto}
+  .countAdd input{min-width:0;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:16px;
+    padding:3px 11px;font-family:inherit;outline:none;min-height:32px;line-height:1.25}
+  .countAdd input:focus{border-color:#8a6d35}
+  .countAdd input::placeholder{color:var(--dim);letter-spacing:.06em;font-size:12.5px}
+  .countAdd #countDay{text-align:center;padding:3px 4px;font-variant-numeric:tabular-nums}
+  .countAdd #countDate{text-align:center;padding:3px 6px;color-scheme:dark;font-variant-numeric:tabular-nums}
+  .countAdd .btn-confirm{min-height:32px;padding:0 12px;font-size:12px}
+  #countHint{margin-top:6px}
+  .countNote{margin-top:6px;text-align:center;font-size:11px;color:var(--dim);letter-spacing:.04em;line-height:1.5}
+  .countRemindLines{margin-top:10px;font-size:15px;line-height:1.9;color:var(--ink);letter-spacing:.05em}
+  .countOk{width:100%;margin-top:13px;appearance:none;border:0;border-radius:999px;background:var(--gold);
+    color:#1c1505;font-size:14.5px;font-weight:600;letter-spacing:.24em;text-indent:.24em;
+    padding:9px 6px;min-height:39px;cursor:pointer;font-family:inherit}
   .btn-gold{
     display:block;width:min(216px,74%);margin:10px auto 0;appearance:none;border:0;border-radius:999px;background:var(--gold);
     color:#1c1505;font-size:14.5px;font-weight:600;letter-spacing:.3em;text-indent:.3em;
@@ -371,6 +410,25 @@
       <button type="button" class="btn-gold" id="addBtn">登記</button>
       <button type="button" class="btn-ghost" id="cancelEdit">取消修改</button>
     </div>
+    <div id="countdownWrap">
+      <div class="sec"><span>倒數提醒<span class="en">COUNTDOWN</span></span><span class="n" id="countN"></span></div>
+      <div class="list" id="countList"></div>
+      <div class="countFreq" id="countFreq" role="group" aria-label="提醒頻率">
+        <button type="button" data-freq="monthly" class="on">每月</button>
+        <button type="button" data-freq="2m">每2個月</button>
+        <button type="button" data-freq="6m">每半年</button>
+        <button type="button" data-freq="yearly">每年</button>
+        <button type="button" data-freq="once">一次指定</button>
+      </div>
+      <div class="countAdd" id="countAdd">
+        <input type="text" id="countName" placeholder="名稱，例如 房租" aria-label="提醒名稱" maxlength="20" autocomplete="off" enterkeyhint="next" />
+        <input type="text" id="countDay" placeholder="幾號" aria-label="每月幾號" inputmode="numeric" autocomplete="off" enterkeyhint="done" />
+        <input type="date" id="countDate" aria-label="選擇日期" style="display:none" />
+        <button type="button" class="btn-confirm" id="countAddBtn">新增</button>
+      </div>
+      <div class="hint" id="countHint"></div>
+      <div class="countNote" id="countNote">每月那天提醒；加入行事曆後，前一天手機自己跳通知</div>
+    </div>
     <div id="recentWrap">
       <div class="sec"><span><span id="recentTitle">總明細</span><span class="en">RECORDS</span></span><span class="n" id="recentN"></span></div>
       <div class="search debtSearch" id="debtSearchWrap" style="display:none"><input type="text" id="debtQ" placeholder="搜尋名字" aria-label="搜尋名字" autocomplete="off" enterkeyhint="search" /></div>
@@ -451,6 +509,14 @@
       <button type="button" class="lockCancel" id="backupLaterBtn">晚點</button>
       <button type="button" class="lockOk" id="backupNowBtn">現在備份</button>
     </div>
+  </div>
+</div>
+
+<div class="lock" id="countRemind" role="dialog" aria-modal="true" aria-labelledby="countRemindTitle">
+  <div class="lockBox">
+    <div class="lockTitle" id="countRemindTitle">倒數提醒</div>
+    <div class="countRemindLines" id="countRemindLines"></div>
+    <button type="button" class="countOk" id="countRemindOk">知道了</button>
   </div>
 </div>
 
@@ -1471,6 +1537,257 @@
     return { amt: sign * amt, text: text || "明細" };
   }
 
+  /* ---------- 倒數提醒 ----------
+     自己新增項目：名稱＋頻率，頻率五種都能選——
+     每月（打幾號）、每2個月／每半年／每年（選日期，照那個月那天往後跳）、
+     一次指定（選哪一天就那一天，只提醒一次）。
+     多筆清單照還有幾天排，可刪除，存 localStorage、備份還原也帶著；
+     舊版只有每月幾號的提醒照樣讀得回來（沒頻率當每月）。
+     下次日期：這次還沒過就是這次，過了跳下一個週期；
+     幾號超過該月天數（例 31號遇到2月）就落在該月最後一天；
+     一次指定過了就顯示已過幾天，刪掉即可。
+     每筆可「加入行事曆」：下載 .ics，手機行事曆照選的頻率重複、
+     前一天跳通知，不用開記帳也會提醒；打開記帳時若明天／今天到期，也先跳提醒。 */
+  var REMIND_KEY = "sin03-countdown-reminders-v1";
+  var FREQ_LABEL = { monthly:"每月", "2m":"每2個月", "6m":"每半年",
+                     yearly:"每年", once:"一次指定" };
+  var FREQ_INTERVAL = { monthly:1, "2m":2, "6m":6, yearly:12 };
+  var countFreq = "monthly";
+  function validDateStr(v){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
+    if(!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var dt = new Date(y, mo - 1, d);
+    return (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d)
+      ? { y:y, m:mo, d:d, date:dt } : null;
+  }
+  function cleanReminders(data){
+    var clean = [], seen = {};
+    if(!Array.isArray(data)) return clean;
+    data.forEach(function(r){
+      if(!r || !r.id || seen[r.id]) return;
+      var name = String(r.name || "").trim().slice(0, 20);
+      var freq = FREQ_LABEL[r.freq] ? r.freq : "monthly";
+      if(!name) return;
+      if(freq !== "monthly"){
+        /* 每2個月／每半年／每年／一次指定都存選的那天：
+           前三種那天就是下次，之後照週期往後跳；一次指定就那天 */
+        var v = validDateStr(r.date);
+        if(!v){
+          /* 舊格式只有月／日：用 2024 年同月同日當起點，週期照樣對 */
+          var month0 = parseInt(r.month, 10), day0 = parseInt(r.day, 10);
+          var maxDay0 = [31,29,31,30,31,30,31,31,30,31,30,31][month0 - 1];
+          if(freq === "once" || !isFinite(month0) || month0 < 1 || month0 > 12
+             || !isFinite(day0) || day0 < 1 || day0 > maxDay0) return;
+          r = { id:r.id, date:"2024-" + pad(month0) + "-" + pad(day0) };
+          v = validDateStr(r.date);
+        }
+        seen[r.id] = true;
+        clean.push({ id:+r.id, name:name, freq:freq, date:String(r.date) });
+        return;
+      }
+      var day = parseInt(r.day, 10);
+      if(!isFinite(day) || day < 1 || day > 31) return;
+      seen[r.id] = true;
+      clean.push({ id:+r.id, name:name, freq:freq, day:day });
+    });
+    return clean;
+  }
+  var reminders = (function(){
+    try{
+      var raw = localStorage.getItem(REMIND_KEY);
+      return raw ? cleanReminders(JSON.parse(raw)) : [];
+    }catch(e){ return []; }
+  })();
+  function saveReminders(){
+    try{ localStorage.setItem(REMIND_KEY, JSON.stringify(reminders)); }catch(e){}
+  }
+  function nextDueReminder(r){
+    var nowD = new Date();
+    var today = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+    if(r.freq !== "monthly"){
+      /* 選的那天就是下次：還沒到就是那天，過了照週期一步步往後跳；
+         跳到短月份夾到最後一天（例 1月31號每2個月，3月31、5月31、9月30） */
+      var v = validDateStr(r.date);
+      if(r.freq === "once" || v.date >= today)
+        return { date:v.date, days:Math.round((v.date - today) / 86400000) };
+      var interval = FREQ_INTERVAL[r.freq];
+      var monthsDiff = (today.getFullYear() - v.y) * 12 + today.getMonth() - (v.m - 1);
+      var k = Math.max(1, Math.floor(monthsDiff / interval));
+      for(var guard = 0; guard < 1200; guard++, k++){
+        var total = v.y * 12 + (v.m - 1) + k * interval;
+        var y = Math.floor(total / 12), m = total % 12;
+        var last = new Date(y, m + 1, 0).getDate();
+        var due = new Date(y, m, Math.min(v.d, last));
+        if(due >= today)
+          return { date:due, days:Math.round((due - today) / 86400000) };
+      }
+      return { date:today, days:0 };
+    }
+    for(var off = 0; off < 3; off++){
+      var y2 = today.getFullYear(), m2 = today.getMonth() + off;
+      var last2 = new Date(y2, m2 + 1, 0).getDate();
+      var due2 = new Date(y2, m2, Math.min(r.day, last2));
+      if(due2 >= today)
+        return { date:due2, days:Math.round((due2 - today) / 86400000) };
+    }
+    return { date:today, days:0 };
+  }
+  function reminderDetail(r){
+    if(r.freq === "monthly") return "每月 " + r.day + " 號";
+    var v = validDateStr(r.date);
+    if(r.freq === "2m") return "每2個月 " + v.d + " 號";
+    if(r.freq === "6m") return "每半年 " + v.m + "月" + v.d + "日";
+    if(r.freq === "yearly") return "每年 " + v.m + "月" + v.d + "日";
+    return "一次指定 " + v.y + "年" + v.m + "月" + v.d + "日";
+  }
+  function reminderWhen(r, due){
+    if(r.freq === "monthly")
+      return reminderDetail(r) + "・" + (due.getMonth() + 1) + "月" + due.getDate() + "日";
+    if(r.freq === "once") return reminderDetail(r);
+    return FREQ_LABEL[r.freq] + "・下次 " + due.getFullYear() + "/"
+      + (due.getMonth() + 1) + "/" + due.getDate();
+  }
+  function renderCountdown(){
+    $("countdownWrap").style.display = dir === "daily" ? "" : "none";
+    if(dir !== "daily") return;
+    var rows = reminders.map(function(r){
+      var n = nextDueReminder(r);
+      return { r:r, date:n.date, days:n.days };
+    }).sort(function(a, b){ return a.days - b.days || a.r.id - b.r.id; });
+    $("countN").textContent = rows.length ? "共 " + rows.length + " 項" : "";
+    $("countList").innerHTML = rows.length ? rows.map(function(x){
+      var badge = x.days === 0 ? "今天" : x.days === 1 ? "明天"
+        : x.days < 0 ? "已過 " + (-x.days) + " 天" : "還有 " + x.days + " 天";
+      return '<div class="row countRow' + (x.days <= 1 ? " urgent" : "") + '">'
+        + '<div class="tx"><div class="t">' + esc(x.r.name) + "</div>"
+        + '<div class="d">' + esc(reminderWhen(x.r, x.date)) + "</div></div>"
+        + '<span class="countBadge">' + badge + "</span>"
+        + '<button type="button" class="calBtn" data-cal-count="' + x.r.id + '">加入行事曆</button>'
+        + '<button type="button" class="iconbtn" data-del-count="' + x.r.id + '" aria-label="刪除提醒">✕</button>'
+        + "</div>";
+    }).join("") : '<div class="empty">尚無提醒，在下面新增一項</div>';
+  }
+  function countHint(msg){
+    var h = $("countHint");
+    h.textContent = msg || "";
+    h.className = "hint" + (msg ? " show" : "");
+  }
+  /* 選頻率：每月打幾號，其他選日期（每2個月／每半年／每年選下次那天、
+     之後照週期跳；一次指定選哪天就哪天） */
+  function setCountFreq(freq){
+    countFreq = FREQ_LABEL[freq] ? freq : "monthly";
+    var btns = $("countFreq").querySelectorAll("button");
+    for(var i = 0; i < btns.length; i++)
+      btns[i].className = btns[i].getAttribute("data-freq") === countFreq ? "on" : "";
+    var monthly = countFreq === "monthly";
+    $("countDay").style.display = monthly ? "" : "none";
+    $("countDate").style.display = monthly ? "none" : "";
+    $("countAdd").className = "countAdd" + (monthly ? "" : " dateMode");
+    $("countNote").textContent =
+      monthly ? "每月那天提醒；加入行事曆後，前一天手機自己跳通知"
+      : countFreq === "once" ? "選指定日期，就提醒這一次；加入行事曆後前一天通知"
+      : "選下次日期，之後" + FREQ_LABEL[countFreq] + "自動跳；加入行事曆後前一天通知";
+    countHint("");
+  }
+  function addReminder(){
+    var name = $("countName").value.trim().slice(0, 20);
+    if(!name){ countHint("先打名稱，例如 房租"); $("countName").focus(); return; }
+    var item = { id:nextId(reminders), name:name, freq:countFreq };
+    if(countFreq === "monthly"){
+      var day = parseInt($("countDay").value.replace(/[^0-9]/g, ""), 10);
+      if(!isFinite(day) || day < 1 || day > 31){
+        countHint("每月幾號打 1 到 31，例如 10"); $("countDay").focus(); return;
+      }
+      item.day = day;
+    }else{
+      var v = validDateStr($("countDate").value);
+      if(!v){
+        countHint(countFreq === "once" ? "先選指定日期" : "先選下次日期");
+        $("countDate").focus(); return;
+      }
+      item.date = $("countDate").value;
+    }
+    if(reminders.some(function(r){
+      return r.name === item.name && r.freq === item.freq
+        && r.day === item.day && r.date === item.date;
+    })){ countHint("已經有這個提醒了"); return; }
+    countHint("");
+    reminders.push(item);
+    saveReminders();
+    $("countName").value = ""; $("countDay").value = ""; $("countDate").value = "";
+    renderAll();
+  }
+  function icsEscape(s){
+    return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;")
+      .replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  }
+  function icsDateTime(d){
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate())
+      + "T" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+  }
+  /* 加入行事曆：那天早上9點的事件，照選的頻率重複（一次指定不重複），
+     提前一天跳通知 */
+  function downloadReminderIcs(r){
+    var due = nextDueReminder(r).date;
+    var start = new Date(due.getFullYear(), due.getMonth(), due.getDate(), 9, 0, 0);
+    var end = new Date(start.getTime() + 30 * 60000);
+    var stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    var desc = "明天要處理「" + r.name + "」（" + reminderDetail(r) + "）";
+    /* 29～31號遇到短月份（例 31號的2月）不能跳過：BYMONTHDAY 帶該月最後一天
+       （-1）再用 BYSETPOS=1 取較早那個，剛好就是倒數清單夾到的最後一天，
+       每個週期都有、前一天照樣通知；28號以前每月都有那天，單純 BYMONTHDAY */
+    var anchor = r.freq === "monthly" ? { m:due.getMonth() + 1, d:r.day }
+                                       : validDateStr(r.date);
+    var byDay = anchor.d > 28 ? "BYMONTHDAY=" + anchor.d + ",-1;BYSETPOS=1"
+                              : "BYMONTHDAY=" + anchor.d;
+    var rrule = r.freq === "once" ? null
+      : r.freq === "yearly" ? "RRULE:FREQ=YEARLY;BYMONTH=" + anchor.m + ";" + byDay
+      : "RRULE:FREQ=MONTHLY;"
+        + (FREQ_INTERVAL[r.freq] > 1 ? "INTERVAL=" + FREQ_INTERVAL[r.freq] + ";" : "")
+        + byDay;
+    var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SIN03//Countdown//ZH",
+      "BEGIN:VEVENT",
+      "UID:sin03-countdown-" + r.id + "@sin03",
+      "DTSTAMP:" + stamp,
+      "DTSTART:" + icsDateTime(start),
+      "DTEND:" + icsDateTime(end),
+      rrule,
+      "SUMMARY:" + icsEscape(r.name),
+      "DESCRIPTION:" + icsEscape(desc),
+      "BEGIN:VALARM", "ACTION:DISPLAY",
+      "DESCRIPTION:" + icsEscape(desc),
+      "TRIGGER:-P1D", "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n") + "\r\n";
+    var blob = new Blob([ics], { type:"text/calendar;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (r.name + "-" + reminderDetail(r) + "提醒")
+      .replace(/[\\/:*?"<>|\s]/g, "") + ".ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  }
+  /* 打開記帳時，明天／今天到期的先跳提醒；關掉才接每月備份提醒，不疊在一起 */
+  var backupRemindDeferred = false;
+  function maybeShowCountRemind(){
+    var due = reminders.map(function(r){
+      return { r:r, days:nextDueReminder(r).days };
+    }).filter(function(x){ return x.days >= 0 && x.days <= 1; })
+      .sort(function(a, b){ return a.days - b.days; });
+    if(!due.length) return false;
+    $("countRemindLines").innerHTML = due.map(function(x){
+      return "<div>" + (x.days === 0 ? "今天" : "明天") + "要處理：" + esc(x.r.name)
+        + "（" + esc(reminderDetail(x.r)) + "）</div>";
+    }).join("");
+    $("countRemind").className = "lock show";
+    setTimeout(function(){ $("countRemindOk").focus(); }, 60);
+    return true;
+  }
+  function closeCountRemind(){
+    $("countRemind").className = "lock";
+    if(backupRemindDeferred){ backupRemindDeferred = false; maybeShowBackupRemind(); }
+  }
+
   /* ---------- 記帳頁 ---------- */
   function renderCards(){
     var d = new Date(), html = "";
@@ -1851,12 +2168,13 @@
       /* 舊版欄位換算成舊公式能還原同一組總額的值，舊備份／舊版都讀得回來 */
       debtBase:(dt.oweTotal - dt.owedTotal) - dt.regNet, uncollectedBase:dt.owedTotal - dt.regOwed,
       currentDebt:dt.net, currentUncollected:dt.owedTotal,
-      dailyPuts:dailyPuts, assets:currentAssets, assetsMonth:assetsMonth }, null, 1);
+      dailyPuts:dailyPuts, assets:currentAssets, assetsMonth:assetsMonth,
+      reminders:reminders }, null, 1);
   }
   function renderBackup(){
     $("backupInfo").textContent = "目前共 " + (entries.length + debts.length) + " 筆紀錄（日常開銷 "
       + ofDir("daily").length + "・收入 " + ofDir("work").length + "・債務明細 "
-      + debts.length + "）。";
+      + debts.length + (reminders.length ? "・倒數提醒 " + reminders.length + " 項" : "") + "）。";
   }
   function flash(id, msg, err){
     var el = $(id);
@@ -1891,7 +2209,7 @@
   function maybeShowBackupRemind(){
     if(lastBackupMonth() === currentMonthKey()) return;
     if(!entries.length && !debts.length && !dailyPuts.length
-       && !manualList.length && currentAssets === null) return;
+       && !manualList.length && !reminders.length && currentAssets === null) return;
     $("backupRemind").className = "lock show";
     setTimeout(function(){ $("backupNowBtn").focus(); }, 60);
   }
@@ -1915,7 +2233,7 @@
     renderAll();
   }
   function renderAll(){
-    renderTitle(); renderCards(); renderDaily(); renderAssets(); renderDebtRows(); renderRecent(); renderList(); renderStats(); renderBackup();
+    renderTitle(); renderCards(); renderDaily(); renderCountdown(); renderAssets(); renderDebtRows(); renderRecent(); renderList(); renderStats(); renderBackup();
   }
 
   function confirmDaily(){
@@ -1955,6 +2273,43 @@
   $("dailyConfirm").addEventListener("click", confirmDaily);
   $("dailyAmt").addEventListener("keydown", function(ev){
     if(ev.key === "Enter"){ ev.preventDefault(); confirmDaily(); this.blur(); }
+  });
+  $("countFreq").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-freq]");
+    if(b) setCountFreq(b.getAttribute("data-freq"));
+  });
+  $("countAddBtn").addEventListener("click", addReminder);
+  $("countName").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){
+      ev.preventDefault();
+      $(countFreq === "monthly" ? "countDay" : "countDate").focus();
+    }
+  });
+  $("countDay").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); addReminder(); }
+  });
+  $("countDate").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); addReminder(); }
+  });
+  setCountFreq("monthly");
+  $("countList").addEventListener("click", function(ev){
+    var cal = ev.target.closest("[data-cal-count]"),
+        del = ev.target.closest("[data-del-count]");
+    if(cal){
+      var cid = +cal.getAttribute("data-cal-count"), found = null;
+      reminders.forEach(function(r){ if(r.id === cid) found = r; });
+      if(found) downloadReminderIcs(found);
+      return;
+    }
+    if(del){
+      var did2 = +del.getAttribute("data-del-count");
+      reminders = reminders.filter(function(r){ return r.id !== did2; });
+      saveReminders(); renderAll();
+    }
+  });
+  $("countRemindOk").addEventListener("click", closeCountRemind);
+  $("countRemind").addEventListener("click", function(ev){
+    if(ev.target === this) closeCountRemind();
   });
   $("dirs").addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-dir]");
@@ -2201,6 +2556,11 @@
           : (earliestFlowMonth() || currentMonthKey());
         saveAssets();
       }
+      /* 倒數提醒跟著備份走；舊備份沒帶就不動這台現在的清單 */
+      if(obj && "reminders" in obj){
+        reminders = cleanReminders(obj.reminders);
+        saveReminders();
+      }
       /* 大標題跟著備份走；舊備份沒帶名字就不動這台現在的名字 */
       if(obj && "appTitle" in obj){
         customTitle = cleanTitle(obj.appTitle);
@@ -2288,7 +2648,9 @@
   });
 
   renderAll();
-  maybeShowBackupRemind(); /* 只在打開時檢查一次，換頁不重跳 */
+  /* 打開先看倒數提醒（明天／今天到期），有跳就等關掉再接備份提醒 */
+  if(maybeShowCountRemind()) backupRemindDeferred = true;
+  else maybeShowBackupRemind(); /* 只在打開時檢查一次，換頁不重跳 */
 })();
 </script>
 </body>
