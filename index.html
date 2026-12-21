@@ -8,6 +8,10 @@
 <title>記帳</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* iPhone 輸入框字小於 16px，點進去會自動放大畫面、按確定也縮不回來；
+     所有輸入框一律 16px 就不會放大。touch-action 擋連點兩下誤放大 */
+  html{touch-action:manipulation}
+  input,textarea,select{font-size:16px}
   :root{
     --gold: linear-gradient(100deg,#9a7b3f 0%,#e9d8a6 45%,#c9a45c 70%,#8a6d35 100%);
     --border:#3a3122;
@@ -51,26 +55,26 @@
     border-radius:999px;padding:7px 4px;font-size:13px;font-weight:600;letter-spacing:.08em;
     cursor:pointer;min-height:34px;font-family:inherit;transition:color .15s,border-color .15s}
   .dirs button.on{background:var(--gold);color:#1c1505;border-color:transparent}
-  /* 現有資產：收入才顯示的小小一行，不是大卡片 */
+  /* 初始資產／現有資產：收入才顯示的小小一行，不是大卡片 */
   .assets{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;
     border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 4px 4px 14px}
   .assets .lab{font-size:12px;letter-spacing:.22em;color:var(--muted);white-space:nowrap}
   .assets .arow{display:flex;align-items:center;gap:7px}
   .assets input{width:104px;appearance:none;border:1px solid var(--border);
-    background:rgba(0,0,0,.35);border-radius:999px;color:var(--plus);font-size:15px;font-weight:600;
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--plus);font-size:16px;font-weight:600;
     text-align:center;padding:5px 8px;font-family:inherit;outline:none;min-height:31px;
     font-variant-numeric:tabular-nums}
   .assets input:focus{border-color:#8a6d35}
   .assets input::placeholder{color:var(--dim);font-weight:600;letter-spacing:.1em;font-size:13px}
-  .assets .btn-confirm{min-height:31px;padding:0 12px;font-size:12px}
-  /* 目前欠他／目前欠我：跟現有資產同一小行、同一樣式，唯讀自動顯示
+  .assets .btn-confirm{width:60px;min-height:31px;padding:0;font-size:12px}
+  /* 目前欠他／目前欠我／現有資產／本月正負：跟初始資產同一小行、同一樣式，唯讀自動顯示
      （目前欠他＝欠他總額、目前欠我＝欠我格），不用填、不用按確定 */
   .assets.readonly{padding:8px 16px 8px 14px}
   .assets .aval{font-size:15px;font-weight:600;color:var(--plus);
     font-variant-numeric:tabular-nums;white-space:nowrap}
   .assets .aval.minus{color:var(--minus)}
-  /* 債務解鎖鈕跟現有資產的解鎖鈕同一樣式；第二小行留同寬空位，兩行金額對齊 */
-  #debtUnlockBtn{width:60px;padding:0}
+  /* 債務／現有資產解鎖鈕跟初始資產的確定鈕同寬；沒按鈕的小行留同寬空位，金額對齊 */
+  #debtUnlockBtn,#nowAssetsBtn{width:60px;padding:0}
   .unlockSpacer{width:60px;flex:none}
   .manualAdd input.lockedInput{cursor:pointer;color:var(--muted)}
   /* pages */
@@ -96,7 +100,7 @@
   .daily .dright{text-align:center;flex:none}
   .daily .drow{display:flex;align-items:center;gap:6px;margin-top:5px}
   .daily input{width:80px;appearance:none;border:1px solid var(--border);
-    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:14.5px;font-weight:600;
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:16px;font-weight:600;
     text-align:center;padding:6px 7px;font-family:inherit;outline:none;min-height:34px;
     font-variant-numeric:tabular-nums}
   .daily input:focus{border-color:#8a6d35}
@@ -109,7 +113,7 @@
   .entry{margin-top:9px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,244,214,.04),rgba(255,244,214,.015));border-radius:14px;padding:11px;box-shadow:inset 0 1px 0 rgba(233,216,166,.05)}
   .entry input[type=text]{
     width:100%;appearance:none;border:1px solid var(--border);background:rgba(0,0,0,.35);
-    border-radius:10px;color:var(--ink);font-size:15.5px;padding:10px 12px;font-family:inherit;outline:none;min-height:42px}
+    border-radius:10px;color:var(--ink);font-size:16px;padding:10px 12px;font-family:inherit;outline:none;min-height:42px}
   .entry input[type=text]:focus{border-color:#8a6d35}
   .entry input::placeholder{color:var(--dim);letter-spacing:.14em}
   .row.person{padding-right:4px;gap:5px}
@@ -132,7 +136,7 @@
     background:rgba(0,0,0,.25);border-top:1px solid rgba(58,49,34,.55)}
   .payPanel .payLab{font-size:13px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
   .payPanel input{flex:1;min-width:84px;appearance:none;border:1px solid var(--border);
-    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:15px;font-weight:600;
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:16px;font-weight:600;
     text-align:center;padding:6px 10px;font-family:inherit;outline:none;min-height:35px;
     font-variant-numeric:tabular-nums}
   .payPanel input:focus{border-color:#8a6d35}
@@ -158,7 +162,7 @@
   .manualAdd.show{display:block}
   .manualInputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .manualAdd input{min-width:0;appearance:none;border:1px solid var(--border);
-    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:14.5px;
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:16px;
     padding:7px 14px;font-family:inherit;outline:none;min-height:35px}
   .manualAdd input:focus{border-color:#8a6d35}
   .manualAdd input::placeholder{color:var(--dim);letter-spacing:.14em;font-size:13px}
@@ -213,7 +217,7 @@
     width:38px;height:34px;border-radius:999px;font-size:16px;cursor:pointer;font-family:inherit}
   .search{margin-top:9px}
   .search input{width:100%;appearance:none;border:1px solid var(--border);background:rgba(0,0,0,.35);
-    border-radius:999px;color:var(--ink);font-size:14px;padding:8px 14px;font-family:inherit;outline:none;min-height:38px}
+    border-radius:999px;color:var(--ink);font-size:16px;padding:8px 14px;font-family:inherit;outline:none;min-height:38px}
   .search input:focus{border-color:#8a6d35}
   .search input::placeholder{color:var(--dim);letter-spacing:.14em}
   /* stats */
@@ -232,7 +236,7 @@
   .panel .pt{font-size:13px;font-weight:600;letter-spacing:.26em;color:var(--muted);padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid rgba(109,90,51,.38)}
   .panel .pd{font-size:12.5px;color:var(--dim);line-height:1.7}
   .panel textarea{width:100%;margin-top:10px;appearance:none;border:1px solid var(--border);
-    background:rgba(0,0,0,.35);border-radius:12px;color:var(--ink);font-size:13px;padding:11px 12px;
+    background:rgba(0,0,0,.35);border-radius:12px;color:var(--ink);font-size:16px;padding:11px 12px;
     font-family:inherit;outline:none;min-height:92px;resize:vertical}
   .panel textarea:focus{border-color:#8a6d35}
   .panel textarea::placeholder{color:var(--dim)}
@@ -247,7 +251,7 @@
   .msg{display:none;margin-top:10px;text-align:center;font-size:12.5px;color:var(--plus);letter-spacing:.08em}
   .msg.show{display:block}
   .msg.err{color:var(--minus)}
-  /* 隱私遮罩：現有資產、累積與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示 */
+  /* 隱私遮罩：初始資產、現有資產、累積與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示 */
   .masked{color:var(--muted) !important;letter-spacing:.08em;cursor:pointer}
   .card .val.masked{font-size:17px}
   .statrow .v.masked{font-size:12px}
@@ -305,10 +309,19 @@
   </div>
 
   <div class="assets" id="assetsRow">
-    <label class="lab" for="assetsAmt">現有資產</label>
+    <label class="lab" for="assetsAmt">初始資產</label>
     <div class="arow">
       <input type="text" id="assetsAmt" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="自己填" />
       <button type="button" class="btn-confirm" id="assetsConfirm">確定</button>
+    </div>
+  </div>
+
+  <div class="assets readonly" id="nowAssetsRow">
+    <span class="lab">現有資產</span>
+    <div class="arow">
+      <span class="aval" id="nowAssetsAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
+      <button type="button" class="btn-confirm" id="nowAssetsBtn" data-unlock="1">遮起來</button>
+      <span class="unlockSpacer" id="nowAssetsSpacer"></span>
     </div>
   </div>
 
@@ -331,6 +344,13 @@
   <!-- 記帳 -->
   <section class="page on" id="page-book">
     <div class="cards" id="cards"></div>
+    <div class="assets readonly" id="monthNetRow">
+      <span class="lab" id="monthNetLab">本月正負</span>
+      <div class="arow">
+        <span class="aval" id="monthNetAmt">+0</span>
+        <span class="unlockSpacer"></span>
+      </div>
+    </div>
     <div class="daily" id="dailyPanel">
       <div>
         <div class="lab"><span id="dailyLab">今日揮霍額度</span><span class="en">DAILY</span></div>
@@ -412,7 +432,7 @@
 <div class="lock" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
   <div class="lockBox">
     <div class="lockTitle" id="lockTitle">輸入密碼</div>
-    <div class="lockDesc" id="lockDesc">輸入密碼才顯示現有資產、累積與債務內容（含名字）</div>
+    <div class="lockDesc" id="lockDesc">輸入密碼才顯示初始資產、現有資產、累積與債務內容（含名字）</div>
     <input type="password" id="lockPw" placeholder="密碼" autocomplete="off" enterkeyhint="done" />
     <input type="password" id="lockPw2" placeholder="再輸入一次" autocomplete="off" enterkeyhint="done" style="display:none" />
     <div class="lockHint" id="lockHint"></div>
@@ -762,11 +782,18 @@
       return list;
     }catch(e){ return []; }
   })();
-  /* 現有資產：自己填的起點金額，記它屬於哪個月（assetsMonth），只存 localStorage。
-     累積＝目前身家＝現有資產＋它所屬月份起的進帳－儲值；沒填就照進帳－儲值。
-     跨月打開時自動結轉：上月底累積變成新月份的現有資產並存起來，
-     本月進帳／本月儲值新月重新算，同一月內不重複結轉。
-     清空按確定就清掉（月份記當月），累積跟著重算。 */
+  /* 收入三個數字分工：
+     初始資產＝自己輸入的起點，固定不動，進出再多也不變、跨月也不結轉；
+     現有資產＝現在身上的錢，隨著累積變動，兩邊永遠同一個數字，累積格留著；
+     每月正負另外跳一行＝那個月進帳－儲值。
+     例初始資產填 5,000 固定，12月儲值 -1,000 → 現有／累積 4,000、12月正負 −1,000；
+     1月淨進 +6,000 → 現有／累積 10,000、1月正負 +6,000；
+     2月淨出 -5,000 → 現有／累積 5,000、2月正負 −5,000。初始資產三個月都是 5,000。
+     存的 currentAssets 就是初始資產（起點），assetsMonth 是它所屬月份，
+     只存 localStorage；現有／累積＝初始資產＋它所屬月份起的進帳－儲值，
+     沒填初始資產就照進帳－儲值算現有。
+     改填初始資產只換起點、所屬月份不改，現有跟著差額一起變；
+     清空按確定就清掉起點（月份記當月、從這個月重新算），現有跟著重算。 */
   var ASSETS_KEY = "sin03-current-assets-v1";
   var ASSETS_MONTH_KEY = "sin03-current-assets-month-v1";
   function currentMonthKey(){
@@ -797,7 +824,7 @@
       if(/^\d{4}-\d{2}$/.test(m || "")) return m;
     }catch(e){}
     /* 舊版沒記月份：從最早一筆進帳／儲值的月份算起，累積跟舊版一樣，
-       之後跨月結轉把之前月份的進出折進現有資產；沒任何紀錄就算當月 */
+       現有就含之前月份的進出；沒任何紀錄就算當月 */
     return earliestFlowMonth() || currentMonthKey();
   })();
   function saveAssets(){
@@ -807,14 +834,15 @@
       localStorage.setItem(ASSETS_MONTH_KEY, assetsMonth);
     }catch(e){}
   }
-  /* 隱私遮罩：現有資產、累積與債務內容（含名字）（目前欠他／目前欠我小行、欠他總額／
+  /* 隱私遮罩：初始資產、現有資產、累積與債務內容（含名字）（目前欠他／目前欠我小行、欠他總額／
      欠我格、名單每人名字與金額、點開明細名字與金額、統計頁債務數字）平常都顯示亂碼，
      名字也一起遮；同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
-     總明細不鎖、直接顯示（現有資產不會出現在明細裡）；債務明細原文整句也遮（名字在裡面）。
+     總明細不鎖、直接顯示（資產不會出現在明細裡）；債務明細原文整句也遮（名字在裡面）。
+     本月正負不遮（本月進帳／本月儲值兩格本來就不遮，正負只是兩格相減）。
      密碼第一次點遮罩或解鎖按鈕時自己設定（輸入兩次確認），只存雜湊不存明碼、沒有寫死密碼；
      解鎖狀態只記在這次開啟的記憶體，換頁就鎖：切到別的帳本或別的分頁
      （明細／統計／備份）就自動上鎖，重新整理也鎖。
-     改現有資產、債務還款／收回／新增／刪改也要先解鎖。
+     改初始資產、債務還款／收回／新增／刪改也要先解鎖。
      統計頁累積欄一起遮，本月進帳／本月儲值不遮。 */
   var PASS_KEY = "sin03-asset-pass-v1";
   var MASK = "＊＊＊＊＊";
@@ -858,8 +886,8 @@
     var setting = !savedPass();
     $("lockTitle").textContent = setting ? "設定密碼" : "輸入密碼";
     $("lockDesc").textContent = setting
-      ? "第一次先自己設定密碼，之後輸入密碼才顯示現有資產、累積與債務內容（含名字），請記好密碼"
-      : "輸入密碼才顯示現有資產、累積與債務內容（含名字）";
+      ? "第一次先自己設定密碼，之後輸入密碼才顯示初始資產、現有資產、累積與債務內容（含名字），請記好密碼"
+      : "輸入密碼才顯示初始資產、現有資產、累積與債務內容（含名字）";
     $("lockPw").value = "";
     $("lockPw2").value = "";
     $("lockPw2").style.display = setting ? "" : "none";
@@ -896,22 +924,50 @@
     }
   }
   function renderAssets(){
-    $("assetsRow").style.display = dir === "work" ? "flex" : "none";
+    var show = dir === "work";
+    $("assetsRow").style.display = show ? "flex" : "none";
+    $("nowAssetsRow").style.display = show ? "flex" : "none";
+    $("monthNetRow").style.display = show ? "flex" : "none";
+    /* 每月正負另外跳一行：這個月進帳－儲值，進出多少就跳多少，不遮
+       （本月進帳／本月儲值兩格本來就不遮）。
+       例12月儲值 -1,000 → 12月正負 −1,000，現有資產 5,000 變 4,000；
+       1月淨進 +6,000 → 1月正負 +6,000，現有資產變 10,000 */
+    var cur = currentMonthKey();
+    var net = flowBetween(cur, nextMonthKey(cur)).net;
+    $("monthNetLab").textContent = (+cur.slice(5,7)) + "月正負";
+    var netVal = $("monthNetAmt");
+    netVal.textContent = signed(net);
+    netVal.className = "aval" + (net < 0 ? " minus" : "");
     var inp = $("assetsAmt"), btn = $("assetsConfirm");
+    var nowVal = $("nowAssetsAmt"), nowBtn = $("nowAssetsBtn"), spacer = $("nowAssetsSpacer");
     if(!assetsUnlocked){
-      /* 遮住時欄位唯讀顯示亂碼，按鈕變解鎖，點欄位或按鈕都跳密碼 */
+      /* 遮住時初始資產欄位唯讀顯示亂碼、按鈕變解鎖，現有資產也亂碼，
+         點欄位、按鈕或現有資產亂碼都跳密碼；第二行留空位對齊金額 */
       inp.value = MASK;
       inp.readOnly = true;
       inp.className = "masked";
       btn.textContent = "解鎖";
+      nowVal.textContent = MASK;
+      nowVal.className = "aval masked";
+      nowVal.title = "點一下輸入密碼顯示";
+      nowBtn.style.display = "none";
+      spacer.style.display = "";
       return;
     }
     inp.readOnly = false;
     inp.className = "";
     if(btn.textContent === "解鎖") btn.textContent = "確定";
+    /* 初始資產欄位顯示自己填的起點，固定不動，不跟進出變；
+       還沒填過留空讓他自己填 */
     if(document.activeElement !== inp)
-      inp.value = currentAssets === null ? ""
-        : (currentAssets < 0 ? "−" : "") + fmt(currentAssets);
+      inp.value = currentAssets === null ? "" : plain(currentAssets);
+    /* 現有資產＝現在身上的錢，隨著累積變動，兩邊同一個數字 */
+    var nowMoney = cumulativeNow();
+    nowVal.textContent = plain(nowMoney);
+    nowVal.className = "aval" + (nowMoney < 0 ? " minus" : "");
+    nowVal.title = "點一下遮起來";
+    nowBtn.style.display = "";
+    spacer.style.display = "none";
   }
   /* 目前欠他／目前欠我兩小行：只在債務顯示，唯讀自動顯示、不用按確定——
      目前欠他＝欠他總額（不扣欠我）、目前欠我＝欠我格；
@@ -948,12 +1004,17 @@
       saveAssets(); inp.blur(); renderAll(); return;
     }
     if(!/^[+-]?\d+(\.\d+)?$/.test(raw)){ inp.focus(); inp.select(); return; }
-    /* 自己改的現有資產屬於當月，累積即時重算，不會再被結轉折一次 */
+    /* 填的是初始資產（起點），固定不動：存的就是打的金額，所屬月份不改，
+       之後進出只動現有資產、累積與每月正負，不動這一格。
+       例12月初始資產填 5,000、儲值 -1,000 → 初始資產還是 5,000，
+       現有資產與累積變 4,000、12月正負 −1,000；
+       1月淨進 +6,000 → 初始資產還是 5,000，現有變 10,000、1月正負 +6,000。
+       同一個金額再按一次確定，現有不會變 */
+    if(assetsMonth > currentMonthKey()) assetsMonth = currentMonthKey();
     currentAssets = parseFloat(raw);
-    assetsMonth = currentMonthKey();
     saveAssets();
     inp.blur();
-    renderAll(); /* 現有資產改了，累積（目前身家）即時重算，不用切頁或重開 */
+    renderAll(); /* 初始資產改了，現有資產與累積即時重算，不用切頁或重開 */
     var btn = $("assetsConfirm");
     btn.textContent = "已存";
     setTimeout(function(){ btn.textContent = assetsUnlocked ? "確定" : "解鎖"; }, 1200);
@@ -988,18 +1049,14 @@
     var y = +k.slice(0,4), m = +k.slice(5,7);
     return m === 12 ? (y+1) + "-01" : y + "-" + pad(m+1);
   }
-  /* 跨月結轉：打開（或每次重算）時若現有資產屬於之前的月份，
-     把它所屬月份到上月底的進帳－儲值折進去，變成當月的現有資產存起來。
-     例12月現有資產 10,000、進帳 +100、儲值 -1,500，1月打開現有資產變 8,600，
-     本月進帳／本月儲值從 0 算、累積 8,600。結轉後月份記當月，同一月不重複折。 */
-  function rolloverAssets(){
-    var cur = currentMonthKey();
-    if(assetsMonth >= cur) return;
-    var f = flowBetween(assetsMonth, cur);
-    if(currentAssets !== null || f.has)
-      currentAssets = (currentAssets || 0) + f.net;
-    assetsMonth = cur;
-    saveAssets();
+  /* 不跨月結轉：初始資產是固定起點，跨月也不折進去、不變；
+     現有資產與累積＝初始資產＋它所屬月份起的進帳－儲值，
+     每個月正負另外跳一行（見 renderAssets）。
+     例初始資產 5,000 固定，12月 -1,000 現有 4,000，
+     1月 +6,000 現有 10,000，2月 -5,000 現有 5,000 */
+  function cumulativeNow(){
+    return (currentAssets || 0)
+      + flowBetween(assetsMonth, nextMonthKey(currentMonthKey())).net;
   }
 
   function $(id){ return document.getElementById(id); }
@@ -1434,15 +1491,14 @@
            + card("本月揮霍", "−" + fmt(m2.exp), "minus")
            + card("剩下的揮霍額度", signed(bal2), bal2 < 0 ? "minus" : "plus");
     }else{
-      /* 收入：+ 是進帳（含日常打的 +）、- 是儲值出去；累積＝目前身家，
-         跨月時上月底累積結轉成新月份現有資產，本月進帳／儲值重新算 */
+      /* 收入：+ 是進帳（含日常打的 +）、- 是儲值出去；累積＝現有資產
+         （現在身上的錢），初始資產固定不動、每月正負在格子下面跳一行 */
       var m = sums(bookEntries(dir).filter(function(e){ return inMonth(e, d.getFullYear(), d.getMonth()); }), dir);
       /* 儲值＝日常每日開銷儲值（＋舊收入自己打的 -）；
-         累積＝現有資產（沒填算 0）＋它所屬月份起的進帳－儲值，結轉後就是
-         現有資產＋本月進帳－本月儲值，例 10,000＋100－1,500 → 累積 8,600 */
+         累積＝存的起點（沒填算 0）＋它所屬月份起的進帳－儲值，
+         例初始資產 5,000 固定、儲值 -1,000 → 累積與現有資產 4,000 */
       var putM = putsInMonth(d.getFullYear(), d.getMonth());
-      var balAll = (currentAssets || 0)
-        + flowBetween(assetsMonth, nextMonthKey(currentMonthKey())).net;
+      var balAll = cumulativeNow();
       /* 累積遮罩：沒解鎖顯示亂碼（顏色中性、不洩漏正負），點一下輸入密碼；
          解鎖後點一下再遮起來。本月進帳／本月儲值不遮 */
       html = card("本月進帳", "+" + fmt(m.inc), "plus")
@@ -1749,9 +1805,9 @@
       + '<div class="list"><div class="statrow head"><div>月份</div>'
       + '<div class="v">' + l1 + '</div><div class="v">' + l2 + '</div><div class="v">' + l3 + "</div></div>";
     if(!keys.length) return head + '<div class="empty">尚無紀錄</div></div>';
-    /* 收入統計的累積以現有資產為錨一路累加（沒填算 0）：它所屬月份之後
-       往後加進帳－儲值，之前的月份從現有資產往回扣，跨月結轉後
-       歷史月份的月底身家不會重複算，最新月份跟上面累積格一致 */
+    /* 收入統計的累積以初始資產（固定起點，沒填算 0）為錨一路累加：
+       它所屬月份之後往後加進帳－儲值，之前的月份往回扣，
+       每列就是那個月月底的現有資產，最新月份跟上面累積格一致 */
     var cumByKey = {};
     if(cumulative){
       var base = currentAssets || 0;
@@ -1855,7 +1911,6 @@
     renderAll();
   }
   function renderAll(){
-    rolloverAssets(); /* 跨月先結轉，格子與現有資產欄都顯示新月份的數字 */
     renderTitle(); renderCards(); renderDaily(); renderAssets(); renderDebtRows(); renderRecent(); renderList(); renderStats(); renderBackup();
   }
 
@@ -2066,7 +2121,7 @@
     }else fallback();
     function fallback(){
       var ta = document.createElement("textarea");
-      ta.value = tx; document.body.appendChild(ta);
+      ta.value = tx; ta.style.fontSize = "16px"; document.body.appendChild(ta);
       ta.select();
       try{ document.execCommand("copy"); done(); }
       catch(e){ flash("backupMsg", "複製失敗，請用下載備份", true); }
@@ -2135,7 +2190,7 @@
       if(data && ("assets" in data || "assetsMonth" in data)){
         var av = parseFloat(data.assets);
         currentAssets = isFinite(av) ? av : null;
-        /* 備份帶月份就照月份還原（跨月了 renderAll 會自動結轉到當月）；
+        /* 備份帶月份就照月份還原（初始資產固定、跨月不結轉）；
            舊備份沒月份，從最早一筆進帳／儲值的月份算起 */
         assetsMonth = /^\d{4}-\d{2}$/.test(data.assetsMonth || "")
           ? data.assetsMonth
