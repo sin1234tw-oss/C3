@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0c0b09">
+<link rel="icon" href="data:," />
 <title>記帳</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -63,8 +63,8 @@
   .assets input:focus{border-color:#8a6d35}
   .assets input::placeholder{color:var(--dim);font-weight:600;letter-spacing:.1em;font-size:13px}
   .assets .btn-confirm{min-height:31px;padding:0 12px;font-size:12px}
-  /* 目前債務／目前未收回：跟現有資產同一小行、同一樣式，唯讀自動顯示
-     （目前債務＝欠款總額、目前未收回＝未收回格），不用填、不用按確定 */
+  /* 目前欠他／目前欠我：跟現有資產同一小行、同一樣式，唯讀自動顯示
+     （目前欠他＝欠他總額、目前欠我＝欠我格），不用填、不用按確定 */
   .assets.readonly{padding:8px 16px 8px 14px}
   .assets .aval{font-size:15px;font-weight:600;color:var(--plus);
     font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -121,7 +121,7 @@
   .row.person .amt{font-size:13.5px;white-space:nowrap}
   .row.person .chev{color:var(--dim);font-size:16px;width:14px;min-width:14px;text-align:center}
   .row.person .iconbtn{width:32px;min-width:32px}
-  /* 名單每人一顆按鈕：尚欠按「還款」（我還他）、未收回按「收回」（他還我），
+  /* 名單每人一顆按鈕：欠他按「還款」（我還他）、欠我按「收回」（他還我），
      按下去在那行下面跳小輸入框打金額，確定就扣餘額、上面總額同步 */
   .payBtn{appearance:none;border:1px solid #6d5a33;border-radius:999px;flex:none;
     background:rgba(233,216,166,.07);color:var(--plus);font-size:12.5px;font-weight:600;
@@ -153,7 +153,7 @@
   .detailRow .dt{flex:1;min-width:0;font-size:13.5px;line-height:1.5;word-break:break-word}
   .detailRow .amt{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .detailEmpty{padding:9px 2px;color:var(--dim);font-size:12.5px;letter-spacing:.08em}
-  /* 債務名單自己新增：暱稱＋金額兩框，按「債務」或「未收回」歸類新增 */
+  /* 債務名單自己新增：暱稱＋金額兩框，按「欠他」或「欠我」歸類新增 */
   .manualAdd{display:none;margin-top:10px}
   .manualAdd.show{display:block}
   .manualInputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -185,6 +185,13 @@
   .sec{margin:15px 2px 7px;padding-bottom:6px;border-bottom:1px solid rgba(109,90,51,.38);font-size:12px;font-weight:600;letter-spacing:.3em;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
   .sec .n{letter-spacing:.05em;color:var(--dim);font-size:11.5px}
   .list{border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,244,214,.035),rgba(255,244,214,.012));border-radius:14px;overflow:hidden}
+  /* 債務名單自己捲動：人再多也只佔這一格，上面總額不被推走、不用整頁滑 */
+  .list.debtList{max-height:min(42dvh,316px);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#6d5a33 transparent}
+  .list.debtList::-webkit-scrollbar{width:4px}
+  .list.debtList::-webkit-scrollbar-thumb{background:#6d5a33;border-radius:999px}
+  .debtSearch{margin:0 0 8px}
+  .debtSearch input.lockedInput{cursor:pointer;color:var(--muted)}
   .row{display:flex;align-items:center;gap:5px;padding:9px 6px 9px 13px;border-top:1px solid rgba(58,49,34,.55)}
   .row:first-child{border-top:0}
   .row .tx{flex:1;min-width:0}
@@ -233,10 +240,14 @@
     background:transparent;color:var(--plus);font-size:13.5px;font-weight:600;letter-spacing:.24em;text-indent:.24em;
     padding:8px 10px;cursor:pointer;min-height:37px;font-family:inherit}
   .btn-line:active{background:rgba(233,216,166,.07)}
+  /* 還原選檔案：下載的備份檔直接選回來，不用複製貼上一大串文字；
+     電腦也可以把備份檔拖進還原框放開 */
+  .restoreFileInput{display:none}
+  .panel.dragging{border-color:#8a6d35;background:rgba(233,216,166,.07)}
   .msg{display:none;margin-top:10px;text-align:center;font-size:12.5px;color:var(--plus);letter-spacing:.08em}
   .msg.show{display:block}
   .msg.err{color:var(--minus)}
-  /* 隱私遮罩：現有資產、累積與債務內容平常亂碼，點一下輸入密碼才顯示 */
+  /* 隱私遮罩：現有資產、累積與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示 */
   .masked{color:var(--muted) !important;letter-spacing:.08em;cursor:pointer}
   .card .val.masked{font-size:17px}
   .statrow .v.masked{font-size:12px}
@@ -275,7 +286,7 @@
     cursor:pointer;min-height:33px;font-family:inherit}
   nav button.on{border-color:#6d5a33;color:var(--plus);background:rgba(233,216,166,.05)}
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0c0b09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="記帳"><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}</script></head>
 <body>
 <div class="wrap">
   <div class="eyebrow">SIN03 ・ ACCOUNT BOOK</div>
@@ -342,6 +353,7 @@
     </div>
     <div id="recentWrap">
       <div class="sec"><span><span id="recentTitle">總明細</span><span class="en">RECORDS</span></span><span class="n" id="recentN"></span></div>
+      <div class="search debtSearch" id="debtSearchWrap" style="display:none"><input type="text" id="debtQ" placeholder="搜尋名字" aria-label="搜尋名字" autocomplete="off" enterkeyhint="search" /></div>
       <div class="list" id="recent"></div>
       <div class="manualAdd" id="manualAdd">
         <div class="manualInputs">
@@ -383,9 +395,11 @@
       <button type="button" class="btn-line" id="copyBtn">複製備份文字</button>
       <div class="msg" id="backupMsg"></div>
     </div>
-    <div class="panel">
+    <div class="panel" id="restorePanel">
       <div class="pt">還原<span class="en">RESTORE</span></div>
-      <div class="pd">把備份文字貼在下面，按還原會取代目前全部紀錄。</div>
+      <div class="pd">下載的備份檔直接選回來就還原，不用複製貼上；還原會取代目前全部紀錄。備份文字也可以貼在下面還原。</div>
+      <button type="button" class="btn-gold" id="restoreFileBtn">選擇備份檔還原</button>
+      <input type="file" class="restoreFileInput" id="restoreFile" accept=".txt,text/plain,.json,application/json" aria-label="選擇備份檔" />
       <textarea id="restoreTx" placeholder="貼上備份文字"></textarea>
       <button type="button" class="btn-line" id="restoreBtn">還原</button>
       <div class="msg" id="restoreMsg"></div>
@@ -398,7 +412,7 @@
 <div class="lock" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
   <div class="lockBox">
     <div class="lockTitle" id="lockTitle">輸入密碼</div>
-    <div class="lockDesc" id="lockDesc">輸入密碼才顯示現有資產、累積與債務內容</div>
+    <div class="lockDesc" id="lockDesc">輸入密碼才顯示現有資產、累積與債務內容（含名字）</div>
     <input type="password" id="lockPw" placeholder="密碼" autocomplete="off" enterkeyhint="done" />
     <input type="password" id="lockPw2" placeholder="再輸入一次" autocomplete="off" enterkeyhint="done" style="display:none" />
     <div class="lockHint" id="lockHint"></div>
@@ -489,15 +503,15 @@
   /* 債務是獨立登記，跟日常開銷／收入完全分開、不互相計算：
      一筆登記 { id, date, kind, name, amt }，amt 一律正數，
      kind: owe 我欠他／owed 他欠我／repay 我還他／collect 他還我。
-     四方向只動對應總額：我欠X 欠款總額＋、還X 欠款總額－、
-     X欠我 未收回＋、X還我 未收回－（欠款總額不動）；
-     目前債務＝欠款總額（名單尚欠合計），不扣未收回；目前未收回＝未收回合計。
+     四方向只動對應總額：我欠X 欠他總額＋、還X 欠他總額－、
+     X欠我 欠我＋、X還我 欠我－（欠他總額不動）；
+     目前欠他＝欠他總額（名單欠他合計），不扣欠我；目前欠我＝欠我合計。
      下面名單每人顯示餘額，登記後那個人自動加減（見名單那段）。
-     三個選單下面兩小行唯讀自動顯示、不用按確定：目前債務＝欠款總額、
-     目前未收回＝未收回格，兩邊各算各的。
-     例欠款總額 4,000、未收回 5,000 → 目前債務 4,000、目前未收回 5,000；
-     還款 1,000 → 欠款總額與目前債務一起變 3,000，未收回不動；
-     收回 3,000 → 未收回與目前未收回一起變 2,000，目前債務不動。
+     三個選單下面兩小行唯讀自動顯示、不用按確定：目前欠他＝欠他總額、
+     目前欠我＝欠我格，兩邊各算各的。
+     例欠他總額 4,000、欠我 5,000 → 目前欠他 4,000、目前欠我 5,000；
+     還款 1,000 → 欠他總額與目前欠他一起變 3,000，欠我不動；
+     收回 3,000 → 欠我與目前欠我一起變 2,000，目前欠他不動。
      舊版債務筆（＋借入／－還款）搬成登記不遺失。 */
   var DEBTS_KEY = "sin03-debt-registry-v1";
   var DEBT_KINDS = { owe:1, owed:1, repay:1, collect:1 };
@@ -511,7 +525,7 @@
       seen[d.id] = true;
       var text = String(d.text || "").trim();
       clean.push({ id:+d.id, date:String(d.date), kind:d.kind, name:name, amt:v,
-                   text:text || undefined });
+                   text:text || undefined, reg:d.reg ? 1 : undefined });
     });
     return clean;
   }
@@ -523,11 +537,11 @@
   })();
   function saveDebts(){ try{ localStorage.setItem(DEBTS_KEY, JSON.stringify(debts)); }catch(e){} }
   /* 債務名單每人一行、顯示餘額：自己新增打暱稱＋金額，
-     按「債務」歸尚欠、按「未收回」歸未收回，
-     是把那個人目前餘額設成打的金額（照目前債務小行的做法，存的是起點
+     按「欠他」或「欠我」歸類，
+     是把那個人目前餘額設成打的金額（照目前欠他小行的做法，存的是起點
      ＝打的金額－當下明細淨額），之後明細登記自動加減那個人：
-     我欠A 9000、還A 1000 → A 尚欠 8,000 未給；
-     B欠我 30000、B還我 3000 → B 未收回 27,000。
+     我欠A 9000、還A 1000 → A 欠他 8,000；
+     B欠我 30000、B還我 3000 → B 欠我 27,000。
      只登記、沒自己新增的人也會自動出現在名單，餘額照明細淨額算；
      自己新增的金額不參與上面總額計算，上面總額邏輯不變。
      刪一行是把那個人從名單拿掉（自己設定的起點一起刪），
@@ -553,6 +567,35 @@
     }catch(e){ return []; }
   })();
   function saveManualList(){ try{ localStorage.setItem(MANUAL_KEY, JSON.stringify(manualList)); }catch(e){} }
+  /* 登記就要有明細：名單登記（暱稱＋金額按欠他／欠我）同時寫一筆登記明細，
+     點名字展開就看到「12/21　欠他 5,000 登記」（欠我那邊「欠我 5,555 登記」），
+     不用 + - 號、不再顯示尚無明細。登記明細是真的明細筆（reg:1），
+     金額存跟目前餘額的差額，餘額與上面總額算法不變；
+     刪掉登記明細，餘額就照那筆差額扣回。
+     舊版登記只存起點、沒明細：打開時把起點搬成一筆登記明細（日期算今天），
+     起點歸 0，餘額不變，舊名單展開也看得到登記那一行。 */
+  function regText(kind, amt){
+    return (kind === "owe" ? "欠他 " : "欠我 ") + fmt(amt) + " 登記";
+  }
+  function migrateManualToReg(){
+    var changed = false;
+    manualList.forEach(function(x){
+      if(!x.amt) return;
+      var key = personKey(x.name, x.kind), net = 0;
+      debts.forEach(function(d){
+        if(personKey(d.name, debtSide(d.kind)) === key)
+          net += (d.kind === "owe" || d.kind === "owed") ? d.amt : -d.amt;
+      });
+      debts.push({ id:nextId(debts), date:todayStr(),
+                   kind:x.amt > 0 ? x.kind : (x.kind === "owe" ? "repay" : "collect"),
+                   name:x.name, amt:Math.abs(x.amt), reg:1,
+                   text:regText(x.kind, Math.max(x.amt + net, 0)) });
+      x.amt = 0;
+      changed = true;
+    });
+    if(changed){ saveDebts(); saveManualList(); }
+  }
+  migrateManualToReg();
   /* 刪掉的名單行先藏起來，不然照明細自動出現的那行刪不掉；
      之後再登記到那個人就取消隱藏、重新出現 */
   var HIDDEN_KEY = "sin03-debt-hidden-persons-v1";
@@ -574,6 +617,7 @@
     try{ localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenPersons)); }catch(e){}
   }
   var expandedPersons = {}; /* 點開看明細的人，只記這次開啟 */
+  var debtQuery = "", debtScrollReset = false; /* 名單搜尋字，只記這次開啟，上鎖就清掉 */
   var payKey = null, payDraft = "", payHintMsg = ""; /* 正在按還款／收回打金額的那個人 */
   function personKey(name, side){
     return String(name || "").trim().toLowerCase() + "|" + side;
@@ -585,12 +629,12 @@
     var k = personKey(name, side), i = hiddenPersons.indexOf(k);
     if(i !== -1){ hiddenPersons.splice(i, 1); saveHiddenPersons(); }
   }
-  /* 目前債務／目前未收回的起點：null＝還沒自己填（起點算 0、只照明細）。
+  /* 目前欠他／目前欠我的起點：null＝還沒自己填（起點算 0、只照明細）。
      自己填按確定時，起點＝填的金額－當下明細淨額，之後顯示＝起點＋明細淨額，
      登記增刪改就自動加減，上面格子也跟著跳，不用逐筆去改存的金額 */
   var DEBT_BASE_KEY = "sin03-current-debt-base-v1";
   var UNCOLLECTED_BASE_KEY = "sin03-current-uncollected-base-v1";
-  var DEBT_NOW_KEY = "sin03-current-debt-v1"; /* 舊版存的是目前債務顯示值，搬成起點用 */
+  var DEBT_NOW_KEY = "sin03-current-debt-v1"; /* 舊版存的是目前欠他顯示值，搬成起點用 */
   function loadBase(key){
     try{
       var raw = localStorage.getItem(key);
@@ -632,8 +676,8 @@
     entries = entries.filter(function(e){ return e.dir !== "debt"; });
     save(); saveDebts();
   })();
-  /* 舊版目前債務是顯示值（已含明細加減）：起點＝舊值－明細淨額，顯示不變；
-     例舊值 90,000、明細還空著 → 起點 90,000，欠款總額馬上跳 90,000 */
+  /* 舊版目前欠他是顯示值（已含明細加減）：起點＝舊值－明細淨額，顯示不變；
+     例舊值 90,000、明細還空著 → 起點 90,000，欠他總額馬上跳 90,000 */
   if(debtBase === null && legacyCurrentDebt !== null){
     var regNet0 = 0;
     debts.forEach(function(d){
@@ -642,13 +686,13 @@
     debtBase = legacyCurrentDebt - regNet0;
     saveDebtBases();
   }
-  /* 上面總額以名單為準同步：欠款總額＝名單尚欠合計＋oweExtra，
-     未收回＝名單未收回合計＋owedExtra，目前債務＝欠款總額、目前未收回＝未收回，
-     兩邊不相扣（例欠款 4,000、未收回 5,000，目前債務就是 4,000 不是 -1,000）。
+  /* 上面總額以名單為準同步：欠他總額＝名單欠他合計＋oweExtra，
+     欠我＝名單欠我合計＋owedExtra，目前欠他＝欠他總額、目前欠我＝欠我，
+     兩邊不相扣（例欠款 4,000、欠我 5,000，目前欠他就是 4,000 不是 -1,000）。
      extra 是還沒歸到名單任何人的差額（舊版自己填的金額留下來的），平常是 0。
      舊版名單跟上面分開算、容易對不起來：已有名單／明細的人就 extra 歸 0，
-     上面直接等於名單合計（例 A 尚欠 4,000、C 未收回 5,000 →
-     欠款總額 4,000、未收回 5,000、目前債務 4,000）；
+     上面直接等於名單合計（例 A 欠他 4,000、C 欠我 5,000 →
+     欠他總額 4,000、欠我 5,000、目前欠他 4,000）；
      只有舊版兩小行填過、名單還空著，就把舊金額留成 extra 不遺失，
      之後新增名單、按還款／收回，上面都照差額一起變。 */
   var OWE_EXTRA_KEY = "sin03-debt-owe-extra-v1";
@@ -763,10 +807,10 @@
       localStorage.setItem(ASSETS_MONTH_KEY, assetsMonth);
     }catch(e){}
   }
-  /* 隱私遮罩：現有資產、累積與債務內容（目前債務／目前未收回小行、欠款總額／
-     未收回格、名單每人金額、點開明細金額、統計頁債務數字）平常都顯示亂碼，
-     名字可顯示；同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
-     總明細不鎖、直接顯示（現有資產不會出現在明細裡）；債務明細原文裡的數字也遮。
+  /* 隱私遮罩：現有資產、累積與債務內容（含名字）（目前欠他／目前欠我小行、欠他總額／
+     欠我格、名單每人名字與金額、點開明細名字與金額、統計頁債務數字）平常都顯示亂碼，
+     名字也一起遮；同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
+     總明細不鎖、直接顯示（現有資產不會出現在明細裡）；債務明細原文整句也遮（名字在裡面）。
      密碼第一次點遮罩或解鎖按鈕時自己設定（輸入兩次確認），只存雜湊不存明碼、沒有寫死密碼；
      解鎖狀態只記在這次開啟的記憶體，換頁就鎖：切到別的帳本或別的分頁
      （明細／統計／備份）就自動上鎖，重新整理也鎖。
@@ -785,7 +829,7 @@
     return h1.toString(36) + "." + h2.toString(36);
   }
   /* 上鎖：解鎖狀態清掉，正在打的債務金額（還款／收回面板、新增暱稱金額、
-     修改明細輸入框）一起清掉，不留真數字在畫面上 */
+     修改明細輸入框）一起清掉，不留真名字與真數字在畫面上 */
   function lockNow(){
     assetsUnlocked = false;
     payKey = null; payDraft = ""; payHintMsg = "";
@@ -793,6 +837,14 @@
     var mn = document.getElementById("manualName"), ma = document.getElementById("manualAmt");
     if(mn) mn.value = "";
     if(ma) ma.value = "";
+    expandedPersons = {}; /* 展開的明細收起，名字金額都不留在畫面上 */
+    debtQuery = ""; /* 名單搜尋打的名字一起清掉 */
+    var dq = document.getElementById("debtQ");
+    if(dq) dq.value = "";
+    if(dir === "debt"){
+      var q = document.getElementById("q");
+      if(q) q.value = ""; /* 搜尋框可能打了名字，一起清掉 */
+    }
   }
   function savedPass(){
     try{ return localStorage.getItem(PASS_KEY) || ""; }catch(e){ return ""; }
@@ -806,8 +858,8 @@
     var setting = !savedPass();
     $("lockTitle").textContent = setting ? "設定密碼" : "輸入密碼";
     $("lockDesc").textContent = setting
-      ? "第一次先自己設定密碼，之後輸入密碼才顯示現有資產、累積與債務內容，請記好密碼"
-      : "輸入密碼才顯示現有資產、累積與債務內容";
+      ? "第一次先自己設定密碼，之後輸入密碼才顯示現有資產、累積與債務內容（含名字），請記好密碼"
+      : "輸入密碼才顯示現有資產、累積與債務內容（含名字）";
     $("lockPw").value = "";
     $("lockPw2").value = "";
     $("lockPw2").style.display = setting ? "" : "none";
@@ -861,8 +913,8 @@
       inp.value = currentAssets === null ? ""
         : (currentAssets < 0 ? "−" : "") + fmt(currentAssets);
   }
-  /* 目前債務／目前未收回兩小行：只在債務顯示，唯讀自動顯示、不用按確定——
-     目前債務＝欠款總額（不扣未收回）、目前未收回＝未收回格；
+  /* 目前欠他／目前欠我兩小行：只在債務顯示，唯讀自動顯示、不用按確定——
+     目前欠他＝欠他總額（不扣欠我）、目前欠我＝欠我格；
      名單增刪、還款／收回、刪改明細就自動變。
      沒解鎖兩行都亂碼，點亂碼或解鎖鈕輸入密碼才顯示，解鎖後按鈕變遮起來 */
   function renderDebtRows(){
@@ -1022,8 +1074,8 @@
 
   /* ---------- 債務登記：打什麼跑什麼，看關鍵字分方向 ----------
      原文整句存起來、明細照原文顯示，不用照固定格式打：
-     看到「欠」歸欠款——我欠X／欠X＝欠款加、目前債務加；X欠我＝未收回加，目前債務不動。
-     看到「還」歸收回——還X／我還X＝欠款減、目前債務減；X還我＝未收回減，目前債務不動。
+     看到「欠」歸欠款——我欠X／欠X＝欠款加、目前欠他加；X欠我＝欠我加，目前欠他不動。
+     看到「還」歸收回——還X／我還X＝欠款減、目前欠他減；X還我＝欠我減，目前欠他不動。
      一句同時有欠有還（如還A欠款、欠A的錢還了）以「還」這個動作算；
      「還欠」是還沒還完、仍欠著，照欠算。金額抓文字裡最後一個數字（逗號可、9萬也認）。
      名字＝原文扣掉金額與欠／還等字剩下的部分，名單照名字彙總；沒打名字就歸「未命名」。
@@ -1087,12 +1139,12 @@
   }
   /* 上面總額照名單合計算，四方向各動各的、不互相扣錯邊：
      明細淨額 regOwe＝我欠－我還、regOwed＝他欠我－他還我（備份換算用）；
-     欠款總額 oweTotal＝名單尚欠合計＋oweExtra
-       （只有我欠X 加、還X 減；X欠我／X還我 完全不動欠款總額）；
-     未收回 owedTotal＝名單未收回合計＋owedExtra（只有 X欠我 加、X還我 減）；
-     目前債務 net＝欠款總額，不扣未收回；目前未收回＝owedTotal。
-     例欠款總額 4,000、未收回 5,000 → 目前債務 4,000、目前未收回 5,000；
-     收回 3,000 → 未收回 2,000，欠款總額與目前債務不變。 */
+     欠他總額 oweTotal＝名單欠他合計＋oweExtra
+       （只有我欠X 加、還X 減；X欠我／X還我 完全不動欠他總額）；
+     欠我 owedTotal＝名單欠我合計＋owedExtra（只有 X欠我 加、X還我 減）；
+     目前欠他 net＝欠他總額，不扣欠我；目前欠我＝owedTotal。
+     例欠他總額 4,000、欠我 5,000 → 目前欠他 4,000、目前欠我 5,000；
+     收回 3,000 → 欠我 2,000，欠他總額與目前欠他不變。 */
   function debtTotals(){
     var regOwe = 0, regOwed = 0;
     debts.forEach(function(d){
@@ -1102,8 +1154,8 @@
       else if(d.kind === "collect") regOwed -= d.amt;
     });
     /* 名單合計就是上面總額的來源：新增名單上面馬上加，
-       按還款（我還他）尚欠、欠款總額與目前債務一起少；
-       按收回（他還我）只少未收回與目前未收回，目前債務不動；
+       按還款（我還他）欠他、欠他總額與目前欠他一起少；
+       按收回（他還我）只少欠我與目前欠我，目前欠他不動；
        刪名單一行、刪改明細也同步，統計頁同一組總額 */
     var personOwe = 0, personOwed = 0, rows = personRows();
     rows.forEach(function(r){
@@ -1117,8 +1169,8 @@
   }
   /* 名單每人一行：自己新增的人＋明細登記過的人合併（同名同邊只一行），
      餘額＝自己設定的起點＋明細淨額（欠＋／還－、欠我＋／還我－），
-     例我欠A 9000、還A 1000 → 尚欠 8,000 未給；
-     B欠我 30000、B還我 3000 → 未收回 27,000。
+     例我欠A 9000、還A 1000 → 欠他 8,000；
+     B欠我 30000、B還我 3000 → 欠我 27,000。
      點名字展開他每一筆明細（日期＋原文＋金額），✕ 刪這一行 */
   function personRows(){
     var rows = [], byKey = {};
@@ -1152,23 +1204,24 @@
     });
   }
   function personBalanceLabel(r){
-    /* 沒解鎖名單金額亂碼（名字照顯示），已還清／多還也遮，不洩漏餘額狀態 */
-    if(!assetsUnlocked)
-      return r.side === "owe" ? "尚欠 " + MASK + " 未給" : "未收回 " + MASK;
+    /* 沒解鎖整段亂碼：連「欠他／欠我」方向一起遮，不只遮金額，
+       已還清／多還也遮，不洩漏餘額狀態 */
+    if(!assetsUnlocked) return MASK;
     if(r.side === "owe"){
-      if(r.balance > 0) return "尚欠 " + fmt(r.balance) + " 未給";
+      if(r.balance > 0) return "欠他 " + fmt(r.balance);
       if(r.balance < 0) return "多還 " + fmt(r.balance);
       return "已還清";
     }
-    if(r.balance > 0) return "未收回 " + fmt(r.balance);
+    if(r.balance > 0) return "欠我 " + fmt(r.balance);
     if(r.balance < 0) return "多收回 " + fmt(r.balance);
     return "已收回";
   }
-  /* 債務明細原文裡的數字遮成亂碼（我欠A 90000 → 我欠A ＊＊＊＊＊），名字照顯示 */
+  /* 債務明細原文整句遮成亂碼（名字在原文裡，連名字一起鎖） */
   function maskDebtText(t){
-    return assetsUnlocked ? t
-      : String(t).replace(/[\d０-９][\d０-９,，.]*(?:\s*(?:萬|万|千|百))?/g, MASK);
+    return assetsUnlocked ? t : MASK;
   }
+  /* 沒解鎖名單名字也遮成亂碼（固定五顆星，不洩漏名字長度） */
+  function maskName(name){ return assetsUnlocked ? name : MASK; }
   function personDetailHtml(r){
     if(!r.entries.length)
       return '<div class="personDetail"><div class="detailEmpty">尚無明細</div></div>';
@@ -1179,20 +1232,34 @@
     return '<div class="personDetail">' + list.map(function(d){
       var parts = d.date.split("-");
       var cls = d.kind === "owe" ? "minus" : d.kind === "owed" ? "plus" : "";
+      /* 登記明細就一行「12/21　欠他 5,000 登記」，不用 + - 號、
+         不再重複標籤金額；改金額就重新登記同名那行，所以不給修改鈕 */
+      if(d.reg){
+        var regCls = debtSide(d.kind) === "owe" ? "minus" : "plus";
+        return '<div class="detailRow"><div class="dd">' + (+parts[1]) + "/" + (+parts[2]) + "</div>"
+          + '<div class="dt amt ' + (assetsUnlocked ? regCls : "masked") + '">' + esc(maskDebtText(debtRecordText(d))) + "</div>"
+          + '<span style="width:32px;min-width:32px"></span>'
+          + '<button type="button" class="iconbtn" data-del-debt="' + d.id + '" aria-label="刪除明細">✕</button></div>';
+      }
       return '<div class="detailRow"><div class="dd">' + (+parts[1]) + "/" + (+parts[2]) + "</div>"
         + '<div class="dt">' + esc(maskDebtText(debtRecordText(d))) + "</div>"
-        + '<div class="amt ' + (assetsUnlocked ? cls : "masked") + '"><span class="tag">' + debtKindLabel(d.kind) + "</span>" + (assetsUnlocked ? fmt(d.amt) : MASK) + "</div>"
+        + '<div class="amt ' + (assetsUnlocked ? cls : "masked") + '">' + (assetsUnlocked ? '<span class="tag">' + debtKindLabel(d.kind) + "</span>" + fmt(d.amt) : MASK) + "</div>"
         + '<button type="button" class="iconbtn" data-edit-debt="' + d.id + '" aria-label="修改明細">✎</button>'
         + '<button type="button" class="iconbtn" data-del-debt="' + d.id + '" aria-label="刪除明細">✕</button></div>';
     }).join("") + "</div>";
   }
-  function manualRowsHtml(){
-    return personRows().map(function(r){
+  /* 名單搜尋：打名字只留符合的人（打一半也找得到），清空就全部回來；
+     沒解鎖不比對名字，不洩漏名單裡有沒有這個人 */
+  function manualRowsHtml(query){
+    var q = assetsUnlocked ? String(query || "").trim().toLowerCase() : "";
+    return personRows().filter(function(r){
+      return !q || r.name.toLowerCase().indexOf(q) !== -1;
+    }).map(function(r){
       var open = !!expandedPersons[r.key];
       var enc = esc(encodeURIComponent(r.key));
       var cls = !assetsUnlocked ? "masked"
         : r.balance === 0 ? "" : (r.side === "owe" ? "minus" : "plus");
-      /* 尚欠的人一顆「還款」（我還他）、未收回的人一顆「收回」（他還我）；
+      /* 欠他的人一顆「還款」（我還他）、欠我的人一顆「收回」（他還我）；
          已還清／已收回就不用按，不顯示按鈕。沒解鎖每人都顯示按鈕
          （不洩漏誰已還清），按下去先跳密碼，解鎖後才操作 */
       var payBtn = (!assetsUnlocked || r.balance > 0)
@@ -1202,7 +1269,7 @@
       var payPanel = "";
       if(payKey === r.key){
         payPanel = '<div class="payPanel">'
-          + '<span class="payLab">' + (r.side === "owe" ? "我還" + esc(r.name) : esc(r.name) + "還我") + "</span>"
+          + '<span class="payLab">' + (r.side === "owe" ? "我還" + esc(maskName(r.name)) : esc(maskName(r.name)) + "還我") + "</span>"
           + '<input type="text" class="payInput" inputmode="decimal" autocomplete="off" enterkeyhint="done"'
           + ' placeholder="金額" aria-label="' + (r.side === "owe" ? "還款金額" : "收回金額") + '"'
           + ' value="' + esc(payDraft) + '" />'
@@ -1210,10 +1277,10 @@
           + '<button type="button" class="payCancel" data-pay-cancel="1">取消</button>'
           + '<div class="payHint' + (payHintMsg ? " show" : "") + '">' + esc(payHintMsg) + "</div></div>";
       }
-      return '<div class="row person">'
+      return '<div class="row person" data-person-row="' + enc + '">'
         + '<button type="button" class="personMain" data-toggle-person="' + enc
-        + '" aria-expanded="' + open + '" aria-label="' + esc(r.name) + ' 明細">'
-        + '<span class="tx"><span class="t">' + esc(r.name) + '</span></span>'
+        + '" aria-expanded="' + open + '" aria-label="' + esc(maskName(r.name)) + ' 明細">'
+        + '<span class="tx"><span class="t' + (assetsUnlocked ? "" : " masked") + '">' + esc(maskName(r.name)) + '</span></span>'
         + '<span class="amt ' + cls + '">' + personBalanceLabel(r) + "</span>"
         + '<span class="chev">' + (open ? "⌄" : "›") + "</span></button>"
         + payBtn
@@ -1222,11 +1289,20 @@
         + (open ? personDetailHtml(r) : "");
     }).join("");
   }
+  /* 名單自己捲動後，登記完把那個人捲到看得到的位置，不用自己滑去找 */
+  function scrollToPerson(key){
+    var box = $("recent"), enc = encodeURIComponent(key), row = null;
+    var rows = box.querySelectorAll("[data-person-row]");
+    for(var i = 0; i < rows.length; i++)
+      if(rows[i].getAttribute("data-person-row") === enc) row = rows[i];
+    if(!row) return;
+    box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - 1;
+  }
   /* 按還款／收回打金額確定：記一筆明細（日期＋我還X／X還我＋金額），
-     那個人餘額扣掉、上面欠款總額／未收回／目前債務同步變，
-     並展開他的明細馬上看得到這一筆。例 A 尚欠 9,000 按還款打 1000 →
-     A 尚欠 8,000 未給、欠款總額少 1,000；B 未收回 30,000 按收回打 3000 →
-     B 未收回 27,000、欠款總額不動 */
+     那個人餘額扣掉、上面欠他總額／欠我／目前欠他同步變，
+     並展開他的明細馬上看得到這一筆。例 A 欠他 9,000 按還款打 1000 →
+     A 欠他 8,000、欠他總額少 1,000；B 欠我 30,000 按收回打 3000 →
+     B 欠我 27,000、欠他總額不動 */
   function confirmPay(key){
     if(!assetsUnlocked){ openLock(); return; } /* 還款／收回要先解鎖 */
     var row = null;
@@ -1252,9 +1328,9 @@
     payKey = null; payDraft = ""; payHintMsg = "";
     saveDebts(); renderAll();
   }
-  /* 新增一行：暱稱＋金額兩框，按「債務」歸尚欠、按「未收回」歸未收回。
-     例暱稱 A、金額 9000 按債務 → 名單 A 尚欠 9,000 未給；
-     暱稱 B、金額 30000 按未收回 → 名單 B 未收回 30,000 */
+  /* 新增一行：暱稱＋金額兩框，按「欠他」或「欠我」歸類。
+     例暱稱 A、金額 9000 按欠他 → 名單 A 欠他 9,000；
+     暱稱 B、金額 30000 按欠我 → 名單 B 欠我 30,000 */
   function addManual(kind){
     if(!assetsUnlocked){ openLock(); return; } /* 新增名單要先解鎖 */
     var nameInp = $("manualName"), amtInp = $("manualAmt"), hint = $("manualHint");
@@ -1272,12 +1348,17 @@
     if(!rawAmt || !amt){ fail("先打金額，例如 9000", amtInp); return; }
     hint.textContent = "";
     hint.className = "hint";
-    /* 打的金額就是那個人目前餘額：起點＝打的金額－當下明細淨額，
-       之後登記還／收回自動扣、再欠自動加；同名同邊已有一行就改那行、不重複 */
-    var key = personKey(name, kind), net = 0;
+    /* 打的金額就是那個人目前餘額：寫一筆登記明細，金額存跟目前餘額的差額，
+       明細展開就是「今天日期　欠他 5,000 登記」（欠我那邊「欠我 5,555 登記」），
+       之後還款／收回自動扣；同名同邊已有一行就改那行、不重複，
+       金額沒變就不多寫一筆登記明細 */
+    var key = personKey(name, kind), balance = 0;
+    manualList.forEach(function(x){
+      if(personKey(x.name, x.kind) === key) balance += x.amt;
+    });
     debts.forEach(function(d){
       if(personKey(d.name, debtSide(d.kind)) === key)
-        net += (d.kind === "owe" || d.kind === "owed") ? d.amt : -d.amt;
+        balance += (d.kind === "owe" || d.kind === "owed") ? d.amt : -d.amt;
     });
     var found = null;
     manualList = manualList.filter(function(x){
@@ -1286,16 +1367,27 @@
       return false; /* 同名同邊舊行併成一行 */
     });
     if(found){
-      found.name = name; found.kind = kind; found.amt = amt - net;
+      found.name = name; found.kind = kind;
       manualList.push(found);
     }else{
-      manualList.push({ id:nextId(manualList), name:name, kind:kind, amt:amt - net });
+      manualList.push({ id:nextId(manualList), name:name, kind:kind, amt:0 });
+    }
+    var delta = amt - balance;
+    if(delta !== 0){
+      debts.push({ id:nextId(debts), date:todayStr(),
+                   kind:delta > 0 ? kind : (kind === "owe" ? "repay" : "collect"),
+                   name:name, amt:Math.abs(delta), reg:1,
+                   text:regText(kind, amt) });
+      saveDebts();
     }
     unhidePerson(name, kind);
+    expandedPersons[key] = true; /* 登記完直接展開，馬上看到登記那一行 */
     saveManualList();
     nameInp.value = "";
     amtInp.value = "";
+    debtQuery = ""; $("debtQ").value = ""; /* 搜尋先清掉，登記的人才不會被濾掉看不到 */
     renderAll();
+    scrollToPerson(key); /* 名單很長也直接捲到剛登記的人 */
   }
 
   /* ---------- 解析輸入：看 + - ---------- */
@@ -1323,7 +1415,7 @@
     var d = new Date(), html = "";
     $("cards").style.gridTemplateColumns = dir === "debt" ? "1fr 1fr" : "";
     if(dir === "debt"){
-      /* 上面兩格：欠款總額＝目前債務、未收回＝目前未收回，兩邊不相扣；
+      /* 上面兩格：欠他總額＝目前欠他、欠我＝目前欠我，兩邊不相扣；
          兩小行唯讀自動顯示同一組數字，名單增刪、還款／收回自動加減 */
       var dt = debtTotals();
       /* 沒解鎖兩格亂碼，點一下輸入密碼；解鎖後點一下再遮起來 */
@@ -1411,10 +1503,18 @@
 
   function rowHtmlDebt(d){
     var cls = d.kind === "owe" ? "minus" : d.kind === "owed" ? "plus" : "";
-    /* 明細頁債務金額與原文數字一起遮，名字照顯示 */
+    /* 登記明細在明細頁也一行「欠他 5,000 登記」，不用 + - 號、不重複金額 */
+    if(d.reg){
+      var regCls = debtSide(d.kind) === "owe" ? "minus" : "plus";
+      return '<div class="row"><div class="tx"><div class="t amt ' + (assetsUnlocked ? regCls : "masked") + '">' + esc(maskDebtText(debtRecordText(d))) + '</div>'
+        + '<div class="d">' + esc(d.date.replace(/-/g,"/")) + '</div></div>'
+        + '<span style="width:36px;min-width:36px"></span>'
+        + '<button type="button" class="iconbtn" data-del-debt="' + d.id + '" aria-label="刪除明細">✕</button></div>';
+    }
+    /* 明細頁債務金額與原文數字一起遮，名字也遮 */
     return '<div class="row"><div class="tx"><div class="t">' + esc(maskDebtText(debtRecordText(d))) + '</div>'
       + '<div class="d">' + esc(d.date.replace(/-/g,"/")) + '</div></div>'
-      + '<div class="amt ' + (assetsUnlocked ? cls : "masked") + '"><span class="tag">' + debtKindLabel(d.kind) + "</span>" + (assetsUnlocked ? fmt(d.amt) : MASK) + "</div>"
+      + '<div class="amt ' + (assetsUnlocked ? cls : "masked") + '">' + (assetsUnlocked ? '<span class="tag">' + debtKindLabel(d.kind) + "</span>" + fmt(d.amt) : MASK) + "</div>"
       + '<button type="button" class="iconbtn" data-edit-debt="' + d.id + '" aria-label="修改明細">✎</button>'
       + '<button type="button" class="iconbtn" data-del-debt="' + d.id + '" aria-label="刪除明細">✕</button></div>';
   }
@@ -1431,15 +1531,36 @@
       el.className = assetsUnlocked ? "" : "lockedInput";
     });
     if(dir !== "debt"){ $("manualHint").className = "hint"; }
+    /* 名單搜尋框只在債務出現；沒解鎖不能打，點一下先跳密碼 */
+    $("debtSearchWrap").style.display = dir === "debt" ? "" : "none";
     if(dir === "debt"){
-      /* 債務下方名單每人顯示餘額，點名字展開他的明細 */
-      var rows = manualRowsHtml();
-      var n = personRows().length;
+      var dq = $("debtQ");
+      dq.readOnly = !assetsUnlocked;
+      dq.className = assetsUnlocked ? "" : "lockedInput";
+      dq.placeholder = assetsUnlocked ? "搜尋名字" : "解鎖後搜尋名字";
+      /* 債務下方名單每人顯示餘額，點名字展開他的明細；
+         名單自己捲動（debtList 限高），人再多上面總額都不動，
+         重畫時保留捲到的位置，搜尋打字才跳回最上面看符合的人 */
+      var allRows = personRows(), n = allRows.length;
+      $("debtSearchWrap").style.display = n ? "" : "none"; /* 還沒名單就不放搜尋框 */
+      var q = assetsUnlocked ? debtQuery.trim().toLowerCase() : "";
+      var matched = q ? allRows.filter(function(r){
+        return r.name.toLowerCase().indexOf(q) !== -1;
+      }).length : n;
+      var rows = manualRowsHtml(debtQuery);
       $("recentTitle").textContent = "債務名單";
-      $("recentN").textContent = n ? "共 " + n + " 人・點名字看明細" : "";
-      $("recent").innerHTML = rows || '<div class="empty">尚無名單，在下面新增暱稱與金額</div>';
+      $("recentN").textContent = !n ? ""
+        : q ? "共 " + n + " 人・找到 " + matched + " 人"
+        : "共 " + n + " 人・" + (assetsUnlocked ? "點名字看明細" : "解鎖看名字");
+      var box = $("recent"), st = box.scrollTop;
+      box.className = "list debtList";
+      box.innerHTML = rows || '<div class="empty">'
+        + (n && q ? "找不到這個人，換個名字試試" : "尚無名單，在下面新增暱稱與金額") + "</div>";
+      box.scrollTop = debtScrollReset ? 0 : st;
+      debtScrollReset = false;
       return;
     }
+    $("recent").className = "list";
     $("recentTitle").textContent = "總明細";
     var all = displayEntries(dir);
     var list = sortDesc(all).slice(0,10);
@@ -1538,9 +1659,9 @@
   function renderList(){
     $("monthLab").textContent = viewY + " 年 " + (viewM+1) + " 月";
     if(dir === "debt"){
-      /* 債務明細頁是登記紀錄：刪改了名單、兩格與目前債務同步重算 */
+      /* 債務明細頁是登記紀錄：刪改了名單、兩格與目前欠他同步重算 */
       $("listTitle").textContent = "債務明細";
-      var qd = $("q").value.trim();
+      var qd = assetsUnlocked ? $("q").value.trim() : ""; /* 沒解鎖搜名字不比對，不洩漏有沒有這個人 */
       var dlist = debts.filter(function(d){
         return inMonth(d, viewY, viewM)
           && (!qd || d.name.indexOf(qd) !== -1 || debtRecordText(d).indexOf(qd) !== -1);
@@ -1596,6 +1717,9 @@
     if(dir === "debt"){
       var dt = debtTotals();
       var rows = manualRowsHtml();
+      /* 統計頁名單一樣自己捲動，重畫保留捲到的位置 */
+      var oldList = box.querySelector(".debtList");
+      var st = oldList ? oldList.scrollTop : 0;
       /* 統計頁債務數字一起遮：沒解鎖亂碼、點一下輸入密碼，解鎖後點一下再遮 */
       box.innerHTML =
         '<div class="cards" style="grid-template-columns:1fr 1fr">'
@@ -1606,7 +1730,8 @@
           + '<div class="card" data-unlock="1" title="點一下輸入密碼顯示"><div class="lab">未收回</div><div class="val masked">' + MASK + "</div></div>")
         + "</div>"
         + '<div class="sec"><span>債務名單</span><span class="n">債務</span></div>'
-        + '<div class="list">' + (rows || '<div class="empty">尚無名單，在下面新增暱稱與金額</div>') + "</div>";
+        + '<div class="list debtList">' + (rows || '<div class="empty">尚無名單，在下面新增暱稱與金額</div>') + "</div>";
+      box.querySelector(".debtList").scrollTop = st;
       return;
     }
     /* 統計頁日常欄位跟記帳頁三格同步改名（每列就是一個月，省「本月」兩字） */
@@ -1895,6 +2020,15 @@
     viewM++; if(viewM > 11){ viewM = 0; viewY++; } renderList();
   });
   $("q").addEventListener("input", renderList);
+  /* 名單搜尋打字即時濾人、跳回名單最上面；沒解鎖點搜尋框先跳密碼 */
+  $("debtQ").addEventListener("input", function(){
+    debtQuery = this.value;
+    debtScrollReset = true;
+    renderRecent();
+  });
+  $("debtQ").addEventListener("click", function(){
+    if(!assetsUnlocked){ this.blur(); openLock(); }
+  });
   document.addEventListener("input", function(ev){
     if(ev.target.classList && ev.target.classList.contains("payInput")){
       payDraft = ev.target.value;
@@ -1939,9 +2073,9 @@
       ta.remove();
     }
   });
-  $("restoreBtn").addEventListener("click", function(){
-    var raw = $("restoreTx").value.trim();
-    if(!raw){ flash("restoreMsg", "先貼上備份文字", true); return; }
+  /* 還原共用一條路：貼備份文字、選下載的備份檔、拖檔案進來，
+     吃的都是下載備份時寫進檔案的那串文字，還原結果一模一樣 */
+  function restoreFromText(raw, badMsg){
     try{
       var data = JSON.parse(raw);
       var arr = Array.isArray(data) ? data : data.entries;
@@ -1958,7 +2092,7 @@
         ? cleanDebts(data.debts)
         : cleanDebts(legacyDebts.map(legacyDebt));
       saveDebts();
-      /* 目前債務／目前未收回起點跟著備份走；舊備份只有目前債務顯示值，
+      /* 目前欠他／目前欠我起點跟著備份走；舊備份只有目前欠他顯示值，
          就換算成起點（顯示值－明細淨額）；都沒帶就回到只照明細算，不留這台的舊金額 */
       var obj = (data && !Array.isArray(data)) ? data : {};
       var dbv = parseFloat(obj.debtBase), ubv = parseFloat(obj.uncollectedBase);
@@ -1973,9 +2107,11 @@
         if(isFinite(cuv)) uncollectedBase = cuv - debtTotals().regOwed;
       }
       saveDebtBases();
-      /* 自己設定的債務名單跟著備份走；舊備份沒帶就清空，不留這台的舊名單 */
+      /* 自己設定的債務名單跟著備份走；舊備份沒帶就清空，不留這台的舊名單。
+         舊備份登記只有起點、沒明細，還原時一樣搬成登記明細 */
       manualList = cleanManualList(obj.manualList);
       saveManualList();
+      migrateManualToReg();
       hiddenPersons = cleanHidden(obj.hiddenPersons);
       saveHiddenPersons();
       /* 名單外差額跟著備份走；舊備份沒帶就照舊規則：有名單差額歸 0、
@@ -2015,8 +2151,55 @@
       $("restoreTx").value = "";
       flash("restoreMsg", "已還原 " + (entries.length + debts.length) + " 筆紀錄");
     }catch(e){
-      flash("restoreMsg", "這不是正確的備份文字", true);
+      flash("restoreMsg", badMsg || "這不是正確的備份文字", true);
     }
+  }
+  $("restoreBtn").addEventListener("click", function(){
+    var raw = $("restoreTx").value.trim();
+    if(!raw){ flash("restoreMsg", "先貼上備份文字", true); return; }
+    restoreFromText(raw);
+  });
+  /* 選備份檔還原：讀檔案內容直接還原，不用打開檔案複製一大串文字 */
+  function restoreFromFile(file){
+    if(!file) return;
+    if(file.size > 20 * 1024 * 1024){
+      flash("restoreMsg", "這個檔案太大了，不像備份檔", true); return;
+    }
+    function readFail(){ flash("restoreMsg", "讀不到這個檔案，再選一次", true); }
+    if(file.text){
+      file.text().then(function(tx){
+        restoreFromText(String(tx || "").trim(), "這不是正確的備份檔");
+      }, readFail);
+    }else{
+      var reader = new FileReader();
+      reader.onload = function(){
+        restoreFromText(String(reader.result || "").trim(), "這不是正確的備份檔");
+      };
+      reader.onerror = readFail;
+      reader.readAsText(file);
+    }
+  }
+  $("restoreFileBtn").addEventListener("click", function(){ $("restoreFile").click(); });
+  $("restoreFile").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = ""; /* 清掉選取，下次選同一個檔案也會觸發 */
+    restoreFromFile(file);
+  });
+  /* 電腦把備份檔拖進還原框放開，一樣直接還原 */
+  var restorePanel = $("restorePanel");
+  ["dragenter","dragover"].forEach(function(evName){
+    restorePanel.addEventListener(evName, function(ev){
+      ev.preventDefault(); restorePanel.className = "panel dragging";
+    });
+  });
+  ["dragleave","drop"].forEach(function(evName){
+    restorePanel.addEventListener(evName, function(ev){
+      ev.preventDefault(); restorePanel.className = "panel";
+    });
+  });
+  restorePanel.addEventListener("drop", function(ev){
+    var files = ev.dataTransfer && ev.dataTransfer.files;
+    if(files && files[0]) restoreFromFile(files[0]);
   });
 
   /* 大標題改名：點標題或旁邊小提示跳輸入，確定存起來，清空回到「記帳」 */
@@ -2049,5 +2232,5 @@
   maybeShowBackupRemind(); /* 只在打開時檢查一次，換頁不重跳 */
 })();
 </script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></body>
+</body>
 </html>
