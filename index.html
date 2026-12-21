@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0c0b09">
+<title>記帳</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --gold: linear-gradient(100deg,#9a7b3f 0%,#e9d8a6 45%,#c9a45c 70%,#8a6d35 100%);
+    --border:#3a3122;
+    --ink:#f0e8d5;
+    --muted:#a89a7d;
+    --dim:#7d7260;
+    --card:rgba(255,244,214,.035);
+    --plus:#e9d8a6;
+    --minus:#d08a76;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:linear-gradient(165deg,#1a1710,#0c0b09 55%,#12100c);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:"PingFang TC","PingFang SC",-apple-system,"SF Pro Text","Helvetica Neue","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    min-height:100dvh;
+    padding-bottom:calc(62px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:13px 14px 6px}
+  /* header */
+  .eyebrow{text-align:center;font-size:9px;font-weight:500;letter-spacing:.38em;color:#8a7c5c;text-indent:.38em}
+  .en{font-size:8px;font-weight:500;letter-spacing:.24em;color:var(--dim);margin-left:7px;white-space:nowrap}
+  /* 大標題可自己改名：標題置中，旁邊小小改名提示不搶版面 */
+  .titleRow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:4px}
+  h1{margin:0;text-align:center;font-size:24px;font-weight:600;letter-spacing:.42em;text-indent:.42em;
+     background:var(--gold);-webkit-background-clip:text;background-clip:text;color:transparent;
+     cursor:pointer;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+  .titleHint{justify-self:start;margin-left:8px;appearance:none;border:1px solid var(--border);
+    background:transparent;color:var(--dim);border-radius:999px;padding:3px 8px;
+    font-size:10px;letter-spacing:.1em;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .titleHint:active{color:var(--plus);border-color:#6d5a33}
+  .subtitle{margin:5px auto 0;text-align:center;font-size:clamp(8.5px,2.75vw,10.5px);
+    line-height:1.5;letter-spacing:0;color:var(--dim);white-space:nowrap}
+  .rule{height:1px;margin:9px 6px 11px;background:linear-gradient(90deg,transparent,rgba(168,137,74,.75),transparent)}
+  /* direction pills */
+  .dirs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .dirs button{
+    appearance:none;border:1px solid var(--border);background:var(--card);color:var(--muted);
+    border-radius:999px;padding:7px 4px;font-size:13px;font-weight:600;letter-spacing:.08em;
+    cursor:pointer;min-height:34px;font-family:inherit;transition:color .15s,border-color .15s}
+  .dirs button.on{background:var(--gold);color:#1c1505;border-color:transparent}
+  /* 現有資產：收入才顯示的小小一行，不是大卡片 */
+  .assets{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;
+    border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 4px 4px 14px}
+  .assets .lab{font-size:12px;letter-spacing:.22em;color:var(--muted);white-space:nowrap}
+  .assets .arow{display:flex;align-items:center;gap:7px}
+  .assets input{width:104px;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--plus);font-size:15px;font-weight:600;
+    text-align:center;padding:5px 8px;font-family:inherit;outline:none;min-height:31px;
+    font-variant-numeric:tabular-nums}
+  .assets input:focus{border-color:#8a6d35}
+  .assets input::placeholder{color:var(--dim);font-weight:600;letter-spacing:.1em;font-size:13px}
+  .assets .btn-confirm{min-height:31px;padding:0 12px;font-size:12px}
+  /* 目前債務／目前未收回：跟現有資產同一小行、同一樣式，唯讀自動顯示
+     （目前債務＝欠款總額、目前未收回＝未收回格），不用填、不用按確定 */
+  .assets.readonly{padding:8px 16px 8px 14px}
+  .assets .aval{font-size:15px;font-weight:600;color:var(--plus);
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .assets .aval.minus{color:var(--minus)}
+  /* 債務解鎖鈕跟現有資產的解鎖鈕同一樣式；第二小行留同寬空位，兩行金額對齊 */
+  #debtUnlockBtn{width:60px;padding:0}
+  .unlockSpacer{width:60px;flex:none}
+  .manualAdd input.lockedInput{cursor:pointer;color:var(--muted)}
+  /* pages */
+  .page{display:none;margin-top:11px}
+  .page.on{display:block}
+  /* stat cards */
+  .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .card{border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,244,214,.05),rgba(255,244,214,.018));border-radius:12px;padding:9px 6px 8px;text-align:center;box-shadow:inset 0 1px 0 rgba(233,216,166,.06)}
+  .card .lab{font-size:clamp(9.5px,3vw,11px);letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+  .card .val{margin-top:3px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .card .val.plus{color:var(--plus)} .card .val.minus{color:var(--minus)}
+  /* daily budget */
+  .daily{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:7px;
+    border:1px solid #6d5a33;background:linear-gradient(180deg,rgba(233,216,166,.065),rgba(233,216,166,.025));border-radius:14px;padding:10px 13px;box-shadow:inset 0 1px 0 rgba(233,216,166,.07)}
+  .daily .lab{font-size:11px;letter-spacing:.18em;color:var(--muted)}
+  .daily .dval{margin-top:2px;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;
+    color:var(--plus);line-height:1.15;white-space:nowrap}
+  .daily .dval.over{color:var(--minus)}
+  .daily .dval.welcome{font-size:18px;letter-spacing:.05em;line-height:1.4;padding:2px 0;white-space:nowrap}
+  @media (max-width:400px){ .daily .dval.welcome{font-size:16px} }
+  @media (max-width:345px){ .daily .dval.welcome{font-size:14.5px} }
+  .daily .dsub{margin-top:3px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .daily .dright{text-align:center;flex:none}
+  .daily .drow{display:flex;align-items:center;gap:6px;margin-top:5px}
+  .daily input{width:80px;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:14.5px;font-weight:600;
+    text-align:center;padding:6px 7px;font-family:inherit;outline:none;min-height:34px;
+    font-variant-numeric:tabular-nums}
+  .daily input:focus{border-color:#8a6d35}
+  .daily input::placeholder{color:var(--dim);font-weight:600;letter-spacing:.1em}
+  .btn-confirm{appearance:none;border:0;border-radius:999px;background:var(--gold);
+    color:#1c1505;font-size:12.5px;font-weight:600;letter-spacing:.16em;text-indent:.16em;
+    padding:0 12px;min-height:34px;cursor:pointer;font-family:inherit;flex:none}
+  .btn-confirm:active{filter:brightness(.94)}
+  /* input */
+  .entry{margin-top:9px;border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,244,214,.04),rgba(255,244,214,.015));border-radius:14px;padding:11px;box-shadow:inset 0 1px 0 rgba(233,216,166,.05)}
+  .entry input[type=text]{
+    width:100%;appearance:none;border:1px solid var(--border);background:rgba(0,0,0,.35);
+    border-radius:10px;color:var(--ink);font-size:15.5px;padding:10px 12px;font-family:inherit;outline:none;min-height:42px}
+  .entry input[type=text]:focus{border-color:#8a6d35}
+  .entry input::placeholder{color:var(--dim);letter-spacing:.14em}
+  .row.person{padding-right:4px;gap:5px}
+  .personMain{flex:1;min-width:0;display:flex;align-items:center;gap:6px;
+    appearance:none;border:0;background:transparent;color:inherit;font-family:inherit;
+    padding:0;cursor:pointer;text-align:left}
+  .personMain .tx{flex:1;min-width:0;display:block}
+  .personMain .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row.person .amt{font-size:13.5px;white-space:nowrap}
+  .row.person .chev{color:var(--dim);font-size:16px;width:14px;min-width:14px;text-align:center}
+  .row.person .iconbtn{width:32px;min-width:32px}
+  /* 名單每人一顆按鈕：尚欠按「還款」（我還他）、未收回按「收回」（他還我），
+     按下去在那行下面跳小輸入框打金額，確定就扣餘額、上面總額同步 */
+  .payBtn{appearance:none;border:1px solid #6d5a33;border-radius:999px;flex:none;
+    background:rgba(233,216,166,.07);color:var(--plus);font-size:12.5px;font-weight:600;
+    letter-spacing:.14em;text-indent:.14em;padding:5px 10px;min-height:31px;
+    cursor:pointer;font-family:inherit}
+  .payBtn:active{background:rgba(233,216,166,.16)}
+  .payPanel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;
+    background:rgba(0,0,0,.25);border-top:1px solid rgba(58,49,34,.55)}
+  .payPanel .payLab{font-size:13px;color:var(--muted);letter-spacing:.06em;white-space:nowrap}
+  .payPanel input{flex:1;min-width:84px;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:15px;font-weight:600;
+    text-align:center;padding:6px 10px;font-family:inherit;outline:none;min-height:35px;
+    font-variant-numeric:tabular-nums}
+  .payPanel input:focus{border-color:#8a6d35}
+  .payPanel input::placeholder{color:var(--dim);font-weight:600;letter-spacing:.14em;font-size:13px}
+  .payPanel .btn-confirm{min-height:35px}
+  .payCancel{appearance:none;border:1px solid var(--border);border-radius:999px;background:transparent;
+    color:var(--muted);font-size:13px;letter-spacing:.14em;text-indent:.14em;
+    padding:6px 11px;min-height:35px;cursor:pointer;font-family:inherit;flex:none}
+  .payHint{display:none;width:100%;font-size:12.5px;color:var(--minus);text-align:center;letter-spacing:.06em}
+  .payHint.show{display:block}
+  .personDetail{padding:2px 6px 8px 14px;background:rgba(0,0,0,.2);
+    border-top:1px solid rgba(58,49,34,.55)}
+  .detailRow{display:flex;align-items:center;gap:6px;padding:7px 0;
+    border-top:1px dashed rgba(58,49,34,.5)}
+  .detailRow:first-child{border-top:0}
+  .detailRow .dd{color:var(--muted);font-size:12.5px;min-width:40px;
+    font-variant-numeric:tabular-nums}
+  .detailRow .dt{flex:1;min-width:0;font-size:13.5px;line-height:1.5;word-break:break-word}
+  .detailRow .amt{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .detailEmpty{padding:9px 2px;color:var(--dim);font-size:12.5px;letter-spacing:.08em}
+  /* 債務名單自己新增：暱稱＋金額兩框，按「債務」或「未收回」歸類新增 */
+  .manualAdd{display:none;margin-top:10px}
+  .manualAdd.show{display:block}
+  .manualInputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .manualAdd input{min-width:0;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.35);border-radius:999px;color:var(--ink);font-size:14.5px;
+    padding:7px 14px;font-family:inherit;outline:none;min-height:35px}
+  .manualAdd input:focus{border-color:#8a6d35}
+  .manualAdd input::placeholder{color:var(--dim);letter-spacing:.14em;font-size:13px}
+  .manualBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .manualBtns button{appearance:none;border:1px solid #6d5a33;border-radius:999px;
+    background:rgba(233,216,166,.05);color:var(--plus);font-size:13px;font-weight:600;
+    letter-spacing:.24em;text-indent:.24em;padding:7px 4px;min-height:35px;
+    cursor:pointer;font-family:inherit}
+  .manualBtns button:active{background:rgba(233,216,166,.14)}
+  .amt .tag{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--muted);margin-right:7px}
+  .hint{display:none;margin-top:9px;font-size:12.5px;color:var(--minus);text-align:center;letter-spacing:.06em}
+  .hint.show{display:block}
+  .btn-gold{
+    display:block;width:min(216px,74%);margin:10px auto 0;appearance:none;border:0;border-radius:999px;background:var(--gold);
+    color:#1c1505;font-size:14.5px;font-weight:600;letter-spacing:.3em;text-indent:.3em;
+    padding:9px 10px;cursor:pointer;min-height:38px;font-family:inherit;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+  .btn-gold:active{filter:brightness(.94)}
+  .btn-ghost{
+    width:min(176px,62%);margin:8px auto 0;appearance:none;border:1px solid var(--border);border-radius:999px;
+    background:transparent;color:var(--muted);font-size:12.5px;letter-spacing:.2em;text-indent:.2em;
+    padding:7px 10px;cursor:pointer;min-height:33px;font-family:inherit;display:none}
+  .btn-ghost.show{display:block}
+  /* records */
+  .sec{margin:15px 2px 7px;padding-bottom:6px;border-bottom:1px solid rgba(109,90,51,.38);font-size:12px;font-weight:600;letter-spacing:.3em;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
+  .sec .n{letter-spacing:.05em;color:var(--dim);font-size:11.5px}
+  .list{border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,244,214,.035),rgba(255,244,214,.012));border-radius:14px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:5px;padding:9px 6px 9px 13px;border-top:1px solid rgba(58,49,34,.55)}
+  .row:first-child{border-top:0}
+  .row .tx{flex:1;min-width:0}
+  .row .t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .d{font-size:11px;color:var(--dim);margin-top:2px;font-variant-numeric:tabular-nums}
+  .row .amt{font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:2px}
+  .amt.plus{color:var(--plus)} .amt.minus{color:var(--minus)}
+  .iconbtn{appearance:none;border:0;background:transparent;color:var(--dim);font-size:14px;
+    width:32px;height:32px;min-width:32px;border-radius:10px;cursor:pointer;font-family:inherit;padding:0}
+  .iconbtn:active{background:rgba(255,244,214,.08);color:var(--ink)}
+  .empty{padding:20px 10px;text-align:center;color:var(--dim);font-size:13.5px;letter-spacing:.2em;text-indent:.2em}
+  .dayhead{padding:12px 14px 4px;font-size:11.5px;letter-spacing:.18em;color:var(--muted);
+    display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+  .dayhead .sum{color:var(--dim)}
+  /* month switch + search */
+  .monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .monthbar .m{font-size:16px;font-weight:600;letter-spacing:.14em;font-variant-numeric:tabular-nums}
+  .arrow{appearance:none;border:1px solid var(--border);background:var(--card);color:var(--muted);
+    width:38px;height:34px;border-radius:999px;font-size:16px;cursor:pointer;font-family:inherit}
+  .search{margin-top:9px}
+  .search input{width:100%;appearance:none;border:1px solid var(--border);background:rgba(0,0,0,.35);
+    border-radius:999px;color:var(--ink);font-size:14px;padding:8px 14px;font-family:inherit;outline:none;min-height:38px}
+  .search input:focus{border-color:#8a6d35}
+  .search input::placeholder{color:var(--dim);letter-spacing:.14em}
+  /* stats */
+  .statrow{display:grid;grid-template-columns:.9fr 1fr 1fr 1.3fr;gap:6px;align-items:center;
+    padding:10px 13px;border-top:1px solid rgba(58,49,34,.55);font-variant-numeric:tabular-nums}
+  .statrow:first-child{border-top:0}
+  .statrow.head{font-size:clamp(9.5px,2.9vw,11px);letter-spacing:.08em;color:var(--muted);padding-top:11px;padding-bottom:9px;white-space:nowrap}
+  .statrow .mo{font-size:14px;font-weight:600}
+  .statrow .v{text-align:right;font-size:14px;white-space:nowrap}
+  .bar{height:8px;border-radius:999px;background:rgba(255,244,214,.08);overflow:hidden;margin-top:12px}
+  .bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:999px;transition:width .35s}
+  .barlab{margin-top:8px;text-align:center;font-size:12px;color:var(--muted);letter-spacing:.1em;font-variant-numeric:tabular-nums}
+  /* backup */
+  .panel{border:1px solid var(--border);background:linear-gradient(180deg,rgba(255,244,214,.04),rgba(255,244,214,.015));border-radius:14px;padding:12px}
+  .panel + .panel{margin-top:9px}
+  .panel .pt{font-size:13px;font-weight:600;letter-spacing:.26em;color:var(--muted);padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid rgba(109,90,51,.38)}
+  .panel .pd{font-size:12.5px;color:var(--dim);line-height:1.7}
+  .panel textarea{width:100%;margin-top:10px;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.35);border-radius:12px;color:var(--ink);font-size:13px;padding:11px 12px;
+    font-family:inherit;outline:none;min-height:92px;resize:vertical}
+  .panel textarea:focus{border-color:#8a6d35}
+  .panel textarea::placeholder{color:var(--dim)}
+  .btn-line{display:block;width:min(232px,80%);margin:9px auto 0;appearance:none;border:1px solid #6d5a33;border-radius:999px;
+    background:transparent;color:var(--plus);font-size:13.5px;font-weight:600;letter-spacing:.24em;text-indent:.24em;
+    padding:8px 10px;cursor:pointer;min-height:37px;font-family:inherit}
+  .btn-line:active{background:rgba(233,216,166,.07)}
+  .msg{display:none;margin-top:10px;text-align:center;font-size:12.5px;color:var(--plus);letter-spacing:.08em}
+  .msg.show{display:block}
+  .msg.err{color:var(--minus)}
+  /* 隱私遮罩：現有資產、累積與債務內容平常亂碼，點一下輸入密碼才顯示 */
+  .masked{color:var(--muted) !important;letter-spacing:.08em;cursor:pointer}
+  .card .val.masked{font-size:17px}
+  .statrow .v.masked{font-size:12px}
+  .assets input.masked{color:var(--muted);cursor:pointer}
+  .lock{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.74);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    align-items:center;justify-content:center;padding:20px}
+  .lock.show{display:flex}
+  .lockBox{width:100%;max-width:340px;border:1px solid #6d5a33;border-radius:18px;
+    background:linear-gradient(165deg,#1c1811,#100e0a);padding:18px 18px 15px;text-align:center}
+  .lockTitle{font-size:17px;font-weight:600;letter-spacing:.3em;text-indent:.3em;color:var(--plus)}
+  .lockDesc{margin-top:8px;font-size:12.5px;color:var(--dim);line-height:1.7}
+  .lockBox input{width:100%;margin-top:14px;appearance:none;border:1px solid var(--border);
+    background:rgba(0,0,0,.4);border-radius:999px;color:var(--ink);font-size:16px;
+    text-align:center;padding:9px 14px;font-family:inherit;outline:none;min-height:42px}
+  .lockBox input:focus{border-color:#8a6d35}
+  .lockBox input::placeholder{color:var(--dim);letter-spacing:.2em;text-indent:.2em}
+  .lockHint{display:none;margin-top:10px;font-size:12.5px;color:var(--minus);letter-spacing:.06em}
+  .lockHint.show{display:block}
+  .lockBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+  .lockBtns button{appearance:none;border-radius:999px;font-size:14.5px;font-weight:600;
+    letter-spacing:.24em;text-indent:.24em;padding:9px 6px;min-height:39px;cursor:pointer;font-family:inherit}
+  .lockCancel{border:1px solid var(--border);background:transparent;color:var(--muted)}
+  .lockOk{border:0;background:var(--gold);color:#1c1505}
+  /* footer + bottom nav */
+  .sin{margin:16px 0 2px;text-align:center;font-size:10.5px;letter-spacing:.34em;text-indent:.34em;color:#5f5540}
+  nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:10;
+    background:rgba(12,11,9,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-top:1px solid var(--border);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 12px 7px;gap:6px}
+  nav button{appearance:none;border:1px solid transparent;background:transparent;color:var(--dim);
+    border-radius:999px;padding:6px 2px;font-size:13px;font-weight:600;letter-spacing:.24em;text-indent:.24em;
+    cursor:pointer;min-height:33px;font-family:inherit}
+  nav button.on{border-color:#6d5a33;color:var(--plus);background:rgba(233,216,166,.05)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">SIN03 ・ ACCOUNT BOOK</div>
+  <div class="titleRow">
+    <span></span>
+    <h1 id="appTitle" role="button" tabindex="0" title="點一下改名字" aria-label="大標題，點一下改名字">記帳</h1>
+    <button type="button" class="titleHint" id="titleHint" title="點一下改名字">✎ 改名</button>
+  </div>
+  <p class="subtitle">資料只存在你的手機，其他人看不到；給朋友用也一樣，各自存在各自手機</p>
+  <div class="rule"></div>
+
+  <div class="dirs" id="dirs">
+    <button type="button" data-dir="daily" class="on">日常開銷</button>
+    <button type="button" data-dir="work">收入</button>
+    <button type="button" data-dir="debt">債務</button>
+  </div>
+
+  <div class="assets" id="assetsRow">
+    <label class="lab" for="assetsAmt">現有資產</label>
+    <div class="arow">
+      <input type="text" id="assetsAmt" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="自己填" />
+      <button type="button" class="btn-confirm" id="assetsConfirm">確定</button>
+    </div>
+  </div>
+
+  <div class="assets readonly" id="debtRow">
+    <span class="lab">目前債務</span>
+    <div class="arow">
+      <span class="aval" id="debtAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
+      <button type="button" class="btn-confirm" id="debtUnlockBtn" data-unlock="1">解鎖</button>
+    </div>
+  </div>
+
+  <div class="assets readonly" id="uncollectedRow">
+    <span class="lab">目前未收回</span>
+    <div class="arow">
+      <span class="aval" id="uncollectedAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
+      <span class="unlockSpacer"></span>
+    </div>
+  </div>
+
+  <!-- 記帳 -->
+  <section class="page on" id="page-book">
+    <div class="cards" id="cards"></div>
+    <div class="daily" id="dailyPanel">
+      <div>
+        <div class="lab"><span id="dailyLab">今日揮霍額度</span><span class="en">DAILY</span></div>
+        <div class="dval welcome" id="dailyLeft">恭喜您揮霍完畢 👍<br>歡迎儲值</div>
+        <div class="dsub" id="dailySpent">今日已花 0</div>
+      </div>
+      <div class="dright">
+        <label class="lab" for="dailyAmt">歡迎課金<span class="en">TOP UP</span></label>
+        <div class="drow">
+          <input type="text" id="dailyAmt" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="金額" />
+          <button type="button" class="btn-confirm" id="dailyConfirm">確定</button>
+        </div>
+      </div>
+    </div>
+    <div class="entry" id="entryBox">
+      <input type="text" id="inp" placeholder="輸入" autocomplete="off" enterkeyhint="done" />
+      <div class="hint" id="hint"></div>
+      <button type="button" class="btn-gold" id="addBtn">登記</button>
+      <button type="button" class="btn-ghost" id="cancelEdit">取消修改</button>
+    </div>
+    <div id="recentWrap">
+      <div class="sec"><span><span id="recentTitle">總明細</span><span class="en">RECORDS</span></span><span class="n" id="recentN"></span></div>
+      <div class="list" id="recent"></div>
+      <div class="manualAdd" id="manualAdd">
+        <div class="manualInputs">
+          <input type="text" id="manualName" placeholder="暱稱" aria-label="暱稱" autocomplete="off" enterkeyhint="next" />
+          <input type="text" id="manualAmt" placeholder="金額" aria-label="金額" inputmode="decimal" autocomplete="off" enterkeyhint="done" />
+        </div>
+        <div class="manualBtns">
+          <button type="button" id="manualDebtBtn">債務</button>
+          <button type="button" id="manualOwedBtn">未收回</button>
+        </div>
+      </div>
+      <div class="hint" id="manualHint"></div>
+    </div>
+  </section>
+
+  <!-- 明細 -->
+  <section class="page" id="page-list">
+    <div class="monthbar" id="monthBar">
+      <button type="button" class="arrow" id="prevM" aria-label="上個月">‹</button>
+      <div class="m" id="monthLab"></div>
+      <button type="button" class="arrow" id="nextM" aria-label="下個月">›</button>
+    </div>
+    <div class="search" id="searchWrap"><input type="text" id="q" placeholder="搜尋明細" autocomplete="off" /></div>
+    <div class="sec"><span><span id="listTitle">明細</span><span class="en">RECORDS</span></span><span class="n" id="listN"></span></div>
+    <div class="list" id="monthList"></div>
+  </section>
+
+  <!-- 統計 -->
+  <section class="page" id="page-stats">
+    <div id="statsBody"></div>
+  </section>
+
+  <!-- 備份 -->
+  <section class="page" id="page-backup">
+    <div class="panel">
+      <div class="pt">備份<span class="en">BACKUP</span></div>
+      <div class="pd" id="backupInfo"></div>
+      <button type="button" class="btn-gold" id="dlBtn">下載備份</button>
+      <button type="button" class="btn-line" id="copyBtn">複製備份文字</button>
+      <div class="msg" id="backupMsg"></div>
+    </div>
+    <div class="panel">
+      <div class="pt">還原<span class="en">RESTORE</span></div>
+      <div class="pd">把備份文字貼在下面，按還原會取代目前全部紀錄。</div>
+      <textarea id="restoreTx" placeholder="貼上備份文字"></textarea>
+      <button type="button" class="btn-line" id="restoreBtn">還原</button>
+      <div class="msg" id="restoreMsg"></div>
+    </div>
+  </section>
+
+  <div class="sin">SIN製作</div>
+</div>
+
+<div class="lock" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lockBox">
+    <div class="lockTitle" id="lockTitle">輸入密碼</div>
+    <div class="lockDesc" id="lockDesc">輸入密碼才顯示現有資產、累積與債務內容</div>
+    <input type="password" id="lockPw" placeholder="密碼" autocomplete="off" enterkeyhint="done" />
+    <input type="password" id="lockPw2" placeholder="再輸入一次" autocomplete="off" enterkeyhint="done" style="display:none" />
+    <div class="lockHint" id="lockHint"></div>
+    <div class="lockBtns">
+      <button type="button" class="lockCancel" id="lockCancel">取消</button>
+      <button type="button" class="lockOk" id="lockOk">解鎖</button>
+    </div>
+  </div>
+</div>
+
+<div class="lock" id="backupRemind" role="dialog" aria-modal="true" aria-labelledby="backupRemindTitle">
+  <div class="lockBox">
+    <div class="lockTitle" id="backupRemindTitle">每月備份提醒</div>
+    <div class="lockDesc">這個月還沒備份，備份丟到 LINE 自己聊天室存著</div>
+    <div class="lockBtns">
+      <button type="button" class="lockCancel" id="backupLaterBtn">晚點</button>
+      <button type="button" class="lockOk" id="backupNowBtn">現在備份</button>
+    </div>
+  </div>
+</div>
+
+<div class="lock" id="renameOverlay" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+  <div class="lockBox">
+    <div class="lockTitle" id="renameTitle">改名字</div>
+    <div class="lockDesc">打你想要的大標題，清空就回到「記帳」</div>
+    <input type="text" id="renameInp" placeholder="記帳" maxlength="12" autocomplete="off" enterkeyhint="done" />
+    <div class="lockBtns">
+      <button type="button" class="lockCancel" id="renameCancel">取消</button>
+      <button type="button" class="lockOk" id="renameOk">確定</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <div class="in" id="nav">
+    <button type="button" data-page="book" class="on">記帳</button>
+    <button type="button" data-page="list">明細</button>
+    <button type="button" data-page="stats">統計</button>
+    <button type="button" data-page="backup">備份</button>
+  </div>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "sin03-account-book-v1";
+  /* 大標題可自己改名：存 localStorage，下次打開顯示改過的名字，
+     備份還原也帶著；沒改過（或清空）就顯示「記帳」 */
+  var TITLE_KEY = "sin03-app-title-v1";
+  function cleanTitle(v){
+    return Array.from(String(v || "").replace(/\s+/g, " ").trim()).slice(0, 12).join("");
+  }
+  var customTitle = "";
+  try{ customTitle = cleanTitle(localStorage.getItem(TITLE_KEY)); }catch(e){}
+  function appTitleText(){ return customTitle || "記帳"; }
+  function saveTitle(){
+    try{
+      if(customTitle) localStorage.setItem(TITLE_KEY, customTitle);
+      else localStorage.removeItem(TITLE_KEY);
+    }catch(e){}
+  }
+  function renderTitle(){
+    var t = appTitleText(), el = $("appTitle"), n = Array.from(t).length;
+    el.textContent = t;
+    document.title = t;
+    /* 名字越長字距越收、字稍小，一行放得下不爆版 */
+    var ls = n <= 2 ? ".42em" : n <= 4 ? ".24em" : n <= 6 ? ".12em" : ".04em";
+    el.style.letterSpacing = ls;
+    el.style.textIndent = ls;
+    el.style.fontSize = n <= 6 ? "24px" : n <= 9 ? "21px" : "18px";
+  }
+  var DIRS = { daily:"日常開銷", work:"收入", debt:"債務" };
+  var dir = "daily", page = "book", editingId = null, editingDebtId = null;
+  var now = new Date();
+  var viewY = now.getFullYear(), viewM = now.getMonth();
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(function(e){
+        return e && DIRS[e.dir] && typeof e.amt === "number" && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
+      }) : [];
+    }catch(e){ return []; }
+  }
+  var entries = load();
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(entries)); }catch(e){} }
+  /* 債務是獨立登記，跟日常開銷／收入完全分開、不互相計算：
+     一筆登記 { id, date, kind, name, amt }，amt 一律正數，
+     kind: owe 我欠他／owed 他欠我／repay 我還他／collect 他還我。
+     四方向只動對應總額：我欠X 欠款總額＋、還X 欠款總額－、
+     X欠我 未收回＋、X還我 未收回－（欠款總額不動）；
+     目前債務＝欠款總額（名單尚欠合計），不扣未收回；目前未收回＝未收回合計。
+     下面名單每人顯示餘額，登記後那個人自動加減（見名單那段）。
+     三個選單下面兩小行唯讀自動顯示、不用按確定：目前債務＝欠款總額、
+     目前未收回＝未收回格，兩邊各算各的。
+     例欠款總額 4,000、未收回 5,000 → 目前債務 4,000、目前未收回 5,000；
+     還款 1,000 → 欠款總額與目前債務一起變 3,000，未收回不動；
+     收回 3,000 → 未收回與目前未收回一起變 2,000，目前債務不動。
+     舊版債務筆（＋借入／－還款）搬成登記不遺失。 */
+  var DEBTS_KEY = "sin03-debt-registry-v1";
+  var DEBT_KINDS = { owe:1, owed:1, repay:1, collect:1 };
+  function cleanDebts(data){
+    var clean = [], seen = {};
+    if(!Array.isArray(data)) return clean;
+    data.forEach(function(d){
+      if(!d || !d.id || seen[d.id] || !DEBT_KINDS[d.kind]) return;
+      var v = parseFloat(d.amt), name = String(d.name || "").trim();
+      if(!name || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !isFinite(v) || v <= 0) return;
+      seen[d.id] = true;
+      var text = String(d.text || "").trim();
+      clean.push({ id:+d.id, date:String(d.date), kind:d.kind, name:name, amt:v,
+                   text:text || undefined });
+    });
+    return clean;
+  }
+  var debts = (function(){
+    try{
+      var raw = localStorage.getItem(DEBTS_KEY);
+      return raw ? cleanDebts(JSON.parse(raw)) : [];
+    }catch(e){ return []; }
+  })();
+  function saveDebts(){ try{ localStorage.setItem(DEBTS_KEY, JSON.stringify(debts)); }catch(e){} }
+  /* 債務名單每人一行、顯示餘額：自己新增打暱稱＋金額，
+     按「債務」歸尚欠、按「未收回」歸未收回，
+     是把那個人目前餘額設成打的金額（照目前債務小行的做法，存的是起點
+     ＝打的金額－當下明細淨額），之後明細登記自動加減那個人：
+     我欠A 9000、還A 1000 → A 尚欠 8,000 未給；
+     B欠我 30000、B還我 3000 → B 未收回 27,000。
+     只登記、沒自己新增的人也會自動出現在名單，餘額照明細淨額算；
+     自己新增的金額不參與上面總額計算，上面總額邏輯不變。
+     刪一行是把那個人從名單拿掉（自己設定的起點一起刪），
+     之後再登記到他，名單會再出現。點名字展開他每一筆明細。 */
+  var MANUAL_KEY = "sin03-debt-manual-list-v1";
+  function cleanManualList(data){
+    var clean = [], seen = {};
+    if(!Array.isArray(data)) return clean;
+    data.forEach(function(x){
+      if(!x || !x.id || seen[x.id]) return;
+      /* amt 是起點（打的金額－當下明細淨額），可以是 0 或負數，不能擋掉 */
+      var v = parseFloat(x.amt), name = String(x.name || "").trim();
+      if(!name || (x.kind !== "owe" && x.kind !== "owed") || !isFinite(v)) return;
+      seen[x.id] = true;
+      clean.push({ id:+x.id, name:name, kind:x.kind, amt:v });
+    });
+    return clean;
+  }
+  var manualList = (function(){
+    try{
+      var raw = localStorage.getItem(MANUAL_KEY);
+      return raw ? cleanManualList(JSON.parse(raw)) : [];
+    }catch(e){ return []; }
+  })();
+  function saveManualList(){ try{ localStorage.setItem(MANUAL_KEY, JSON.stringify(manualList)); }catch(e){} }
+  /* 刪掉的名單行先藏起來，不然照明細自動出現的那行刪不掉；
+     之後再登記到那個人就取消隱藏、重新出現 */
+  var HIDDEN_KEY = "sin03-debt-hidden-persons-v1";
+  function cleanHidden(data){
+    var clean = [];
+    if(!Array.isArray(data)) return clean;
+    data.forEach(function(k){
+      if(typeof k === "string" && k && clean.indexOf(k) === -1) clean.push(k);
+    });
+    return clean;
+  }
+  var hiddenPersons = (function(){
+    try{
+      var raw = localStorage.getItem(HIDDEN_KEY);
+      return raw ? cleanHidden(JSON.parse(raw)) : [];
+    }catch(e){ return []; }
+  })();
+  function saveHiddenPersons(){
+    try{ localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenPersons)); }catch(e){}
+  }
+  var expandedPersons = {}; /* 點開看明細的人，只記這次開啟 */
+  var payKey = null, payDraft = "", payHintMsg = ""; /* 正在按還款／收回打金額的那個人 */
+  function personKey(name, side){
+    return String(name || "").trim().toLowerCase() + "|" + side;
+  }
+  function debtSide(kind){
+    return (kind === "owe" || kind === "repay") ? "owe" : "owed";
+  }
+  function unhidePerson(name, side){
+    var k = personKey(name, side), i = hiddenPersons.indexOf(k);
+    if(i !== -1){ hiddenPersons.splice(i, 1); saveHiddenPersons(); }
+  }
+  /* 目前債務／目前未收回的起點：null＝還沒自己填（起點算 0、只照明細）。
+     自己填按確定時，起點＝填的金額－當下明細淨額，之後顯示＝起點＋明細淨額，
+     登記增刪改就自動加減，上面格子也跟著跳，不用逐筆去改存的金額 */
+  var DEBT_BASE_KEY = "sin03-current-debt-base-v1";
+  var UNCOLLECTED_BASE_KEY = "sin03-current-uncollected-base-v1";
+  var DEBT_NOW_KEY = "sin03-current-debt-v1"; /* 舊版存的是目前債務顯示值，搬成起點用 */
+  function loadBase(key){
+    try{
+      var raw = localStorage.getItem(key);
+      if(raw === null) return null;
+      var v = parseFloat(raw);
+      return isFinite(v) ? v : null;
+    }catch(e){ return null; }
+  }
+  var debtBase = loadBase(DEBT_BASE_KEY);
+  var uncollectedBase = loadBase(UNCOLLECTED_BASE_KEY);
+  var legacyCurrentDebt = loadBase(DEBT_NOW_KEY);
+  function saveDebtBases(){
+    try{
+      if(debtBase === null) localStorage.removeItem(DEBT_BASE_KEY);
+      else localStorage.setItem(DEBT_BASE_KEY, String(debtBase));
+      if(uncollectedBase === null) localStorage.removeItem(UNCOLLECTED_BASE_KEY);
+      else localStorage.setItem(UNCOLLECTED_BASE_KEY, String(uncollectedBase));
+      localStorage.removeItem(DEBT_NOW_KEY); /* 已搬成起點，舊值留著會在清空後復活 */
+    }catch(e){}
+  }
+  function nextId(list){
+    var nid = Date.now();
+    list.forEach(function(x){ if(x.id >= nid) nid = x.id + 1; });
+    return nid;
+  }
+  function legacyDebt(e){
+    return { id:e.id, date:e.date, kind:e.amt >= 0 ? "owe" : "repay",
+             name:String(e.text || "明細"), amt:Math.abs(e.amt) };
+  }
+  (function migrateDebts(){
+    var legacy = entries.filter(function(e){ return e.dir === "debt"; });
+    if(!legacy.length) return;
+    legacy.forEach(function(e){
+      var d = legacyDebt(e);
+      if(d.amt <= 0) return;
+      if(debts.some(function(x){ return x.id === d.id; })) d.id = nextId(debts);
+      debts.push(d);
+    });
+    entries = entries.filter(function(e){ return e.dir !== "debt"; });
+    save(); saveDebts();
+  })();
+  /* 舊版目前債務是顯示值（已含明細加減）：起點＝舊值－明細淨額，顯示不變；
+     例舊值 90,000、明細還空著 → 起點 90,000，欠款總額馬上跳 90,000 */
+  if(debtBase === null && legacyCurrentDebt !== null){
+    var regNet0 = 0;
+    debts.forEach(function(d){
+      regNet0 += (d.kind === "owe" || d.kind === "collect") ? d.amt : -d.amt;
+    });
+    debtBase = legacyCurrentDebt - regNet0;
+    saveDebtBases();
+  }
+  /* 上面總額以名單為準同步：欠款總額＝名單尚欠合計＋oweExtra，
+     未收回＝名單未收回合計＋owedExtra，目前債務＝欠款總額、目前未收回＝未收回，
+     兩邊不相扣（例欠款 4,000、未收回 5,000，目前債務就是 4,000 不是 -1,000）。
+     extra 是還沒歸到名單任何人的差額（舊版自己填的金額留下來的），平常是 0。
+     舊版名單跟上面分開算、容易對不起來：已有名單／明細的人就 extra 歸 0，
+     上面直接等於名單合計（例 A 尚欠 4,000、C 未收回 5,000 →
+     欠款總額 4,000、未收回 5,000、目前債務 4,000）；
+     只有舊版兩小行填過、名單還空著，就把舊金額留成 extra 不遺失，
+     之後新增名單、按還款／收回，上面都照差額一起變。 */
+  var OWE_EXTRA_KEY = "sin03-debt-owe-extra-v1";
+  var OWED_EXTRA_KEY = "sin03-debt-owed-extra-v1";
+  function saveExtras(){
+    try{
+      localStorage.setItem(OWE_EXTRA_KEY, String(oweExtra));
+      localStorage.setItem(OWED_EXTRA_KEY, String(owedExtra));
+    }catch(e){}
+  }
+  function extrasFromLegacy(){
+    if(manualList.length || debts.length) return { owe:0, owed:0 };
+    return { owe:(debtBase || 0) + (uncollectedBase || 0),
+             owed:(uncollectedBase || 0) };
+  }
+  var oweExtra = loadBase(OWE_EXTRA_KEY);
+  var owedExtra = loadBase(OWED_EXTRA_KEY);
+  if(oweExtra === null || owedExtra === null){
+    var ex0 = extrasFromLegacy();
+    if(oweExtra === null) oweExtra = ex0.owe;
+    if(owedExtra === null) owedExtra = ex0.owed;
+    saveExtras();
+  }
+  /* 每日開銷儲值：金額欄打多少按確定就再儲值多少、累加上去，每次確定是一筆儲值筆
+     { id, date, amt }，明細逐筆顯示、打錯可刪。舊版是「日期→金額」對照表，
+     搬過來時每天的金額變一筆儲值筆並立刻寫回新格式，不遺失也不重複。 */
+  var PUTS_KEY = "sin03-daily-puts-v1";
+  function cleanPuts(data){
+    var clean = [], seen = {};
+    if(Array.isArray(data)){
+      data.forEach(function(p){
+        if(!p || !p.id || seen[p.id]) return;
+        var v = parseFloat(p.amt);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(p.date) && isFinite(v) && v > 0){
+          seen[p.id] = true;
+          clean.push({ id:+p.id, date:String(p.date), amt:v });
+        }
+      });
+    }else if(data && typeof data === "object"){
+      Object.keys(data).sort().forEach(function(k){
+        var v = parseFloat(data[k]);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k) && isFinite(v) && v > 0)
+          clean.push({ id:+k.replace(/-/g,""), date:k, amt:v });
+      });
+    }
+    return clean;
+  }
+  function savePuts(){ try{ localStorage.setItem(PUTS_KEY, JSON.stringify(dailyPuts)); }catch(e){} }
+  var dailyPuts = (function(){
+    try{
+      var raw = localStorage.getItem(PUTS_KEY);
+      if(raw !== null){
+        var parsed = JSON.parse(raw);
+        var puts = cleanPuts(parsed);
+        /* 舊格式搬完立刻寫回新格式，下次開啟不會再搬一次造成重複 */
+        if(!Array.isArray(parsed))
+          try{ localStorage.setItem(PUTS_KEY, JSON.stringify(puts)); }catch(e){}
+        return puts;
+      }
+      /* 更舊版只有一個每日開銷金額：有按過確定才會存，搬成今天一筆儲值 */
+      var old = parseFloat(localStorage.getItem("sin03-daily-budget-v1"));
+      var list = [];
+      if(isFinite(old) && old > 0){
+        list.push({ id:Date.now(), date:todayStr(), amt:old });
+        try{ localStorage.setItem(PUTS_KEY, JSON.stringify(list)); }catch(e){}
+      }
+      return list;
+    }catch(e){ return []; }
+  })();
+  /* 現有資產：自己填的起點金額，記它屬於哪個月（assetsMonth），只存 localStorage。
+     累積＝目前身家＝現有資產＋它所屬月份起的進帳－儲值；沒填就照進帳－儲值。
+     跨月打開時自動結轉：上月底累積變成新月份的現有資產並存起來，
+     本月進帳／本月儲值新月重新算，同一月內不重複結轉。
+     清空按確定就清掉（月份記當月），累積跟著重算。 */
+  var ASSETS_KEY = "sin03-current-assets-v1";
+  var ASSETS_MONTH_KEY = "sin03-current-assets-month-v1";
+  function currentMonthKey(){
+    var d = new Date();
+    return monthKey(d.getFullYear(), d.getMonth());
+  }
+  function earliestFlowMonth(){
+    var first = null;
+    bookEntries("work").forEach(function(e){
+      var k = e.date.slice(0,7);
+      if(!first || k < first) first = k;
+    });
+    dailyPuts.forEach(function(p){
+      var k = p.date.slice(0,7);
+      if(!first || k < first) first = k;
+    });
+    return first;
+  }
+  var currentAssets = (function(){
+    try{
+      var v = parseFloat(localStorage.getItem(ASSETS_KEY));
+      return isFinite(v) ? v : null;
+    }catch(e){ return null; }
+  })();
+  var assetsMonth = (function(){
+    try{
+      var m = localStorage.getItem(ASSETS_MONTH_KEY);
+      if(/^\d{4}-\d{2}$/.test(m || "")) return m;
+    }catch(e){}
+    /* 舊版沒記月份：從最早一筆進帳／儲值的月份算起，累積跟舊版一樣，
+       之後跨月結轉把之前月份的進出折進現有資產；沒任何紀錄就算當月 */
+    return earliestFlowMonth() || currentMonthKey();
+  })();
+  function saveAssets(){
+    try{
+      if(currentAssets === null) localStorage.removeItem(ASSETS_KEY);
+      else localStorage.setItem(ASSETS_KEY, String(currentAssets));
+      localStorage.setItem(ASSETS_MONTH_KEY, assetsMonth);
+    }catch(e){}
+  }
+  /* 隱私遮罩：現有資產、累積與債務內容（目前債務／目前未收回小行、欠款總額／
+     未收回格、名單每人金額、點開明細金額、統計頁債務數字）平常都顯示亂碼，
+     名字可顯示；同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
+     總明細不鎖、直接顯示（現有資產不會出現在明細裡）；債務明細原文裡的數字也遮。
+     密碼第一次點遮罩或解鎖按鈕時自己設定（輸入兩次確認），只存雜湊不存明碼、沒有寫死密碼；
+     解鎖狀態只記在這次開啟的記憶體，換頁就鎖：切到別的帳本或別的分頁
+     （明細／統計／備份）就自動上鎖，重新整理也鎖。
+     改現有資產、債務還款／收回／新增／刪改也要先解鎖。
+     統計頁累積欄一起遮，本月進帳／本月儲值不遮。 */
+  var PASS_KEY = "sin03-asset-pass-v1";
+  var MASK = "＊＊＊＊＊";
+  var assetsUnlocked = false;
+  function passHash(s){
+    var h1 = 5381, h2 = 52711, i, c;
+    for(i = 0; i < s.length; i++){
+      c = s.charCodeAt(i);
+      h1 = (((h1 << 5) + h1) + c) >>> 0;
+      h2 = (((h2 << 5) - h2) ^ c) >>> 0;
+    }
+    return h1.toString(36) + "." + h2.toString(36);
+  }
+  /* 上鎖：解鎖狀態清掉，正在打的債務金額（還款／收回面板、新增暱稱金額、
+     修改明細輸入框）一起清掉，不留真數字在畫面上 */
+  function lockNow(){
+    assetsUnlocked = false;
+    payKey = null; payDraft = ""; payHintMsg = "";
+    if(editingDebtId !== null) endEdit();
+    var mn = document.getElementById("manualName"), ma = document.getElementById("manualAmt");
+    if(mn) mn.value = "";
+    if(ma) ma.value = "";
+  }
+  function savedPass(){
+    try{ return localStorage.getItem(PASS_KEY) || ""; }catch(e){ return ""; }
+  }
+  function lockHint(msg){
+    var h = $("lockHint");
+    h.textContent = msg || "";
+    h.className = "lockHint" + (msg ? " show" : "");
+  }
+  function openLock(){
+    var setting = !savedPass();
+    $("lockTitle").textContent = setting ? "設定密碼" : "輸入密碼";
+    $("lockDesc").textContent = setting
+      ? "第一次先自己設定密碼，之後輸入密碼才顯示現有資產、累積與債務內容，請記好密碼"
+      : "輸入密碼才顯示現有資產、累積與債務內容";
+    $("lockPw").value = "";
+    $("lockPw2").value = "";
+    $("lockPw2").style.display = setting ? "" : "none";
+    $("lockOk").textContent = setting ? "設定" : "解鎖";
+    lockHint("");
+    $("lockOverlay").className = "lock show";
+    setTimeout(function(){ $("lockPw").focus(); }, 60);
+  }
+  function closeLock(){
+    $("lockOverlay").className = "lock";
+    $("lockPw").value = "";
+    $("lockPw2").value = "";
+    lockHint("");
+  }
+  function submitLock(){
+    var pw = $("lockPw").value;
+    if(!savedPass()){
+      if(pw.length < 4){ lockHint("密碼至少 4 個字"); $("lockPw").focus(); return; }
+      if(pw !== $("lockPw2").value){
+        lockHint("兩次密碼不一樣，再輸入一次");
+        $("lockPw2").value = ""; $("lockPw2").focus(); return;
+      }
+      try{ localStorage.setItem(PASS_KEY, passHash(pw)); }catch(e){}
+      assetsUnlocked = true;
+      closeLock(); renderAll();
+      return;
+    }
+    if(passHash(pw) === savedPass()){
+      assetsUnlocked = true;
+      closeLock(); renderAll();
+    }else{
+      lockHint("密碼不對，再試一次");
+      $("lockPw").value = ""; $("lockPw").focus();
+    }
+  }
+  function renderAssets(){
+    $("assetsRow").style.display = dir === "work" ? "flex" : "none";
+    var inp = $("assetsAmt"), btn = $("assetsConfirm");
+    if(!assetsUnlocked){
+      /* 遮住時欄位唯讀顯示亂碼，按鈕變解鎖，點欄位或按鈕都跳密碼 */
+      inp.value = MASK;
+      inp.readOnly = true;
+      inp.className = "masked";
+      btn.textContent = "解鎖";
+      return;
+    }
+    inp.readOnly = false;
+    inp.className = "";
+    if(btn.textContent === "解鎖") btn.textContent = "確定";
+    if(document.activeElement !== inp)
+      inp.value = currentAssets === null ? ""
+        : (currentAssets < 0 ? "−" : "") + fmt(currentAssets);
+  }
+  /* 目前債務／目前未收回兩小行：只在債務顯示，唯讀自動顯示、不用按確定——
+     目前債務＝欠款總額（不扣未收回）、目前未收回＝未收回格；
+     名單增刪、還款／收回、刪改明細就自動變。
+     沒解鎖兩行都亂碼，點亂碼或解鎖鈕輸入密碼才顯示，解鎖後按鈕變遮起來 */
+  function renderDebtRows(){
+    $("debtRow").style.display = dir === "debt" ? "flex" : "none";
+    $("uncollectedRow").style.display = dir === "debt" ? "flex" : "none";
+    if(dir !== "debt") return;
+    var dt = debtTotals();
+    var val = $("debtAmt"), val2 = $("uncollectedAmt"), btn = $("debtUnlockBtn");
+    if(!assetsUnlocked){
+      val.textContent = MASK; val.className = "aval masked";
+      val.title = "點一下輸入密碼顯示";
+      val2.textContent = MASK; val2.className = "aval masked";
+      val2.title = "點一下輸入密碼顯示";
+      btn.textContent = "解鎖";
+      return;
+    }
+    val.textContent = plain(dt.net);
+    val.className = "aval" + (dt.net > 0 ? " minus" : "");
+    val.title = "點一下遮起來";
+    val2.textContent = plain(dt.owedTotal);
+    val2.className = "aval";
+    val2.title = "點一下遮起來";
+    btn.textContent = "遮起來";
+  }
+  function confirmAssets(){
+    if(!assetsUnlocked){ openLock(); return; }
+    var inp = $("assetsAmt");
+    var raw = inp.value.trim().replace(/[,，\s]/g, "").replace(/−/g, "-");
+    if(raw === ""){
+      currentAssets = null; assetsMonth = currentMonthKey();
+      saveAssets(); inp.blur(); renderAll(); return;
+    }
+    if(!/^[+-]?\d+(\.\d+)?$/.test(raw)){ inp.focus(); inp.select(); return; }
+    /* 自己改的現有資產屬於當月，累積即時重算，不會再被結轉折一次 */
+    currentAssets = parseFloat(raw);
+    assetsMonth = currentMonthKey();
+    saveAssets();
+    inp.blur();
+    renderAll(); /* 現有資產改了，累積（目前身家）即時重算，不用切頁或重開 */
+    var btn = $("assetsConfirm");
+    btn.textContent = "已存";
+    setTimeout(function(){ btn.textContent = assetsUnlocked ? "確定" : "解鎖"; }, 1200);
+  }
+  function todayPut(){
+    var t = todayStr(), sum = 0;
+    dailyPuts.forEach(function(p){ if(p.date === t) sum += p.amt; });
+    return sum;
+  }
+  function putsInMonth(y, m){
+    var pre = monthKey(y, m) + "-", sum = 0;
+    dailyPuts.forEach(function(p){
+      if(p.date.slice(0, 8) === pre) sum += p.amt;
+    });
+    return sum;
+  }
+  /* 收入進出淨額：進帳－儲值（舊收入自己打的 - 也算儲值出去），
+     fromKey 含、toKey 不含，月份字串直接比大小 */
+  function flowBetween(fromKey, toKey){
+    var net = 0, has = false;
+    bookEntries("work").forEach(function(e){
+      var k = e.date.slice(0,7);
+      if(k >= fromKey && k < toKey){ net += e.amt; has = true; }
+    });
+    dailyPuts.forEach(function(p){
+      var k = p.date.slice(0,7);
+      if(k >= fromKey && k < toKey){ net -= p.amt; has = true; }
+    });
+    return { net:net, has:has };
+  }
+  function nextMonthKey(k){
+    var y = +k.slice(0,4), m = +k.slice(5,7);
+    return m === 12 ? (y+1) + "-01" : y + "-" + pad(m+1);
+  }
+  /* 跨月結轉：打開（或每次重算）時若現有資產屬於之前的月份，
+     把它所屬月份到上月底的進帳－儲值折進去，變成當月的現有資產存起來。
+     例12月現有資產 10,000、進帳 +100、儲值 -1,500，1月打開現有資產變 8,600，
+     本月進帳／本月儲值從 0 算、累積 8,600。結轉後月份記當月，同一月不重複折。 */
+  function rolloverAssets(){
+    var cur = currentMonthKey();
+    if(assetsMonth >= cur) return;
+    var f = flowBetween(assetsMonth, cur);
+    if(currentAssets !== null || f.has)
+      currentAssets = (currentAssets || 0) + f.net;
+    assetsMonth = cur;
+    saveAssets();
+  }
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmt(n){
+    var a = Math.abs(Math.round(n));
+    return a.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function signed(n){ return (n < 0 ? "−" : "+") + fmt(n); }
+  /* 累積是目前身家（存量不是進出），正數不加 +，如 8,600；負數才顯示 − */
+  function plain(n){ return (n < 0 ? "−" : "") + fmt(n); }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function monthKey(y,m){ return y + "-" + pad(m+1); }
+  function inMonth(e,y,m){ return e.date.slice(0,7) === monthKey(y,m); }
+  function ofDir(d){ return entries.filter(function(e){ return e.dir === d; }); }
+  /* 每一本帳算哪些筆：日常開銷打的 +（如發票+200）同一筆自動歸入收入進帳，
+     收入本包含收入自己的筆＋日常的 + 筆；日常本照常顯示那筆 +，但上面格子不算它。
+     同一筆資料只存一份，刪改兩邊同步、不重複計算。日常打 - 只在日常，收入自己打 + - 只在收入。 */
+  function bookEntries(d){
+    if(d === "work") return entries.filter(function(e){
+      return e.dir === "work" || (e.dir === "daily" && e.amt > 0);
+    });
+    return ofDir(d);
+  }
+  function sums(list, forDir){
+    var inc = 0, exp = 0;
+    list.forEach(function(e){
+      /* 日常本的 + 明細不算進日常總額（上面只看每日開銷儲值放多少）；
+         同一筆在收入本算進帳，所以看的是算哪一本、不是這筆存在哪一本 */
+      if(e.amt >= 0){ if(forDir !== "daily") inc += e.amt; }
+      else exp += -e.amt;
+    });
+    return { inc:inc, exp:exp, bal:inc - exp };
+  }
+
+  /* 明細只有一份「總明細」，放在收入那邊看：收入記帳頁下方最近幾筆
+     與底下明細頁顯示同一份，日常開銷記帳頁下方不放，全部照時間混排——
+     進帳 +（日常打的 +）、儲值 -（每日開銷儲值）、支出 -（日常打的 -），
+     舊收入自己打的筆也一併在總明細裡。債務維持債務自己的明細。
+     儲值筆沒有修改鈕、只有刪除鈕，打錯刪掉那筆，上面格子同步扣回。 */
+  function putEntries(sign){
+    return dailyPuts.map(function(p){
+      return { id:p.id, dir:"daily", amt:sign * p.amt,
+               text:"每日開銷儲值", date:p.date, isPut:true };
+    });
+  }
+  function displayEntries(d){
+    if(d === "debt") return ofDir("debt");
+    return entries.filter(function(e){ return e.dir !== "debt"; })
+                  .concat(putEntries(-1));
+  }
+  function sortDesc(list){
+    return list.slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      /* 同一天儲值排在支出下面（先儲值、後花費），儲值筆之間新的在上 */
+      if(!!a.isPut !== !!b.isPut) return a.isPut ? 1 : -1;
+      return b.id - a.id;
+    });
+  }
+  /* 總明細的合計就是顯示出來的每一筆直接加起來（進帳 +、儲值 -、支出 -）；
+     上面格子的算法不變，日常格子仍只看儲值、收入格子仍是進帳／儲值／累積。 */
+  function displaySum(list, forDir){
+    var bal = 0;
+    list.forEach(function(e){ bal += e.amt; });
+    return bal;
+  }
+
+  /* ---------- 債務登記：打什麼跑什麼，看關鍵字分方向 ----------
+     原文整句存起來、明細照原文顯示，不用照固定格式打：
+     看到「欠」歸欠款——我欠X／欠X＝欠款加、目前債務加；X欠我＝未收回加，目前債務不動。
+     看到「還」歸收回——還X／我還X＝欠款減、目前債務減；X還我＝未收回減，目前債務不動。
+     一句同時有欠有還（如還A欠款、欠A的錢還了）以「還」這個動作算；
+     「還欠」是還沒還完、仍欠著，照欠算。金額抓文字裡最後一個數字（逗號可、9萬也認）。
+     名字＝原文扣掉金額與欠／還等字剩下的部分，名單照名字彙總；沒打名字就歸「未命名」。
+     沒欠也沒還就提示打法，不登記。 */
+  var DEBT_HINT = "要有「欠」或「還」：我欠A 90000／B欠我 30000／還A 10000／B還我 5000";
+  function debtAmountValue(tok){
+    var t = tok.replace(/[\s,]/g, "").replace(/万/g, "萬");
+    var m = t.match(/^([\d.]+)萬([\d.]*)(千|百)?$/);
+    if(m){
+      var rest = m[2] ? parseFloat(m[2]) : 0;
+      if(m[3] === "千" || (!m[3] && rest > 0 && rest < 10)) rest *= 1000; /* 9萬5＝95,000 */
+      else if(m[3] === "百") rest *= 100;
+      return parseFloat(m[1]) * 10000 + rest;
+    }
+    m = t.match(/^([\d.]+)(千|百)?$/);
+    if(!m) return 0;
+    return parseFloat(m[1]) * (m[2] === "千" ? 1000 : m[2] === "百" ? 100 : 1);
+  }
+  function parseDebt(raw){
+    var orig = String(raw || "").trim();
+    var s = orig
+      .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 65248); })
+      .replace(/，/g, ",").replace(/还/g, "還");
+    if(!orig) return { err:"請輸入明細" };
+    var hasQian = s.indexOf("欠") !== -1, hasHuan = s.indexOf("還") !== -1;
+    if(!hasQian && !hasHuan) return { err: DEBT_HINT };
+    /* 金額抓最後一個數字（名字裡的數字如 A123 不會被當金額），9萬／9萬5千也認 */
+    var re = /\d[\d,]*(?:\.\d+)?\s*(?:萬|万)(?:\s*\d[\d,]*(?:\.\d+)?\s*(?:千|百)?)?|\d[\d,]*(?:\.\d+)?\s*(?:千|百)?/g;
+    var m, last = null;
+    while((m = re.exec(s)) !== null) last = m;
+    if(!last) return { err:"還沒打金額，例如 我欠A 90000" };
+    var amt = debtAmountValue(last[0]);
+    if(!amt) return { err:"金額不能是 0" };
+    /* 方向：「還欠」照欠算，其餘有還就以還算；欠我／還我決定是他那邊、其餘預設我這邊 */
+    var kind;
+    if(hasHuan && s.indexOf("還欠") === -1)
+      kind = s.indexOf("還我") !== -1 ? "collect" : "repay";
+    else
+      kind = s.indexOf("欠我") !== -1 ? "owed" : "owe";
+    /* 名字：扣掉金額那段與關鍵字、贅字，剩下就是名字（打什麼歸什麼） */
+    var name = (s.slice(0, last.index) + " " + s.slice(last.index + last[0].length))
+      .replace(/我欠|欠我|我還|還我|欠款|還款|欠錢|還錢|欠|還/g, " ")
+      .replace(/[。,.，、:：;；!！?？~～\-+＋－]/g, " ")
+      .replace(/\s+/g, " ").trim()
+      .replace(/^(?:跟|向|給|的|了)\s*/, "")
+      .replace(/(?:\s*(?:的錢|借錢|的|了|借|給他|給她|給我)|\s+(?:元|塊|錢|款))+$/, "")
+      .trim();
+    if(!name || name === "我" || /^[\d,.\s]+$/.test(name)) name = "未命名";
+    return { kind:kind, name:name, amt:amt, text:orig };
+  }
+  function debtRecordText(d){
+    if(d.text) return d.text; /* 打什麼跑什麼：明細照原文顯示 */
+    if(d.kind === "owe") return "欠" + d.name;
+    if(d.kind === "owed") return d.name + "欠我";
+    if(d.kind === "repay") return "還" + d.name;
+    return d.name + "還我";
+  }
+  function debtKindLabel(kind){
+    return kind === "owe" ? "欠款" : kind === "owed" ? "未收回"
+         : kind === "repay" ? "還款" : "收回";
+  }
+  /* 上面總額照名單合計算，四方向各動各的、不互相扣錯邊：
+     明細淨額 regOwe＝我欠－我還、regOwed＝他欠我－他還我（備份換算用）；
+     欠款總額 oweTotal＝名單尚欠合計＋oweExtra
+       （只有我欠X 加、還X 減；X欠我／X還我 完全不動欠款總額）；
+     未收回 owedTotal＝名單未收回合計＋owedExtra（只有 X欠我 加、X還我 減）；
+     目前債務 net＝欠款總額，不扣未收回；目前未收回＝owedTotal。
+     例欠款總額 4,000、未收回 5,000 → 目前債務 4,000、目前未收回 5,000；
+     收回 3,000 → 未收回 2,000，欠款總額與目前債務不變。 */
+  function debtTotals(){
+    var regOwe = 0, regOwed = 0;
+    debts.forEach(function(d){
+      if(d.kind === "owe") regOwe += d.amt;
+      else if(d.kind === "repay") regOwe -= d.amt;
+      else if(d.kind === "owed") regOwed += d.amt;
+      else if(d.kind === "collect") regOwed -= d.amt;
+    });
+    /* 名單合計就是上面總額的來源：新增名單上面馬上加，
+       按還款（我還他）尚欠、欠款總額與目前債務一起少；
+       按收回（他還我）只少未收回與目前未收回，目前債務不動；
+       刪名單一行、刪改明細也同步，統計頁同一組總額 */
+    var personOwe = 0, personOwed = 0, rows = personRows();
+    rows.forEach(function(r){
+      if(r.side === "owe") personOwe += r.balance; else personOwed += r.balance;
+    });
+    var oweTotal = personOwe + oweExtra;
+    var owedTotal = personOwed + owedExtra;
+    return { regOwe:regOwe, regOwed:regOwed, regNet:regOwe - regOwed,
+             personOwe:personOwe, personOwed:personOwed, personCount:rows.length,
+             oweTotal:oweTotal, owedTotal:owedTotal, net:oweTotal };
+  }
+  /* 名單每人一行：自己新增的人＋明細登記過的人合併（同名同邊只一行），
+     餘額＝自己設定的起點＋明細淨額（欠＋／還－、欠我＋／還我－），
+     例我欠A 9000、還A 1000 → 尚欠 8,000 未給；
+     B欠我 30000、B還我 3000 → 未收回 27,000。
+     點名字展開他每一筆明細（日期＋原文＋金額），✕ 刪這一行 */
+  function personRows(){
+    var rows = [], byKey = {};
+    function ensure(name, side){
+      var k = personKey(name, side);
+      if(!byKey[k]){
+        byKey[k] = { key:k, name:String(name).trim(), side:side,
+                     base:0, hasManual:false, net:0, entries:[] };
+        rows.push(byKey[k]);
+      }
+      return byKey[k];
+    }
+    manualList.forEach(function(x){
+      var r = ensure(x.name, x.kind);
+      r.base += x.amt;
+      r.hasManual = true;
+    });
+    debts.slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.id - b.id;
+    }).forEach(function(d){
+      var r = ensure(d.name, debtSide(d.kind));
+      r.net += (d.kind === "owe" || d.kind === "owed") ? d.amt : -d.amt;
+      r.entries.push(d);
+    });
+    return rows.filter(function(r){
+      return hiddenPersons.indexOf(r.key) === -1;
+    }).map(function(r){
+      r.balance = r.base + r.net;
+      return r;
+    });
+  }
+  function personBalanceLabel(r){
+    /* 沒解鎖名單金額亂碼（名字照顯示），已還清／多還也遮，不洩漏餘額狀態 */
+    if(!assetsUnlocked)
+      return r.side === "owe" ? "尚欠 " + MASK + " 未給" : "未收回 " + MASK;
+    if(r.side === "owe"){
+      if(r.balance > 0) return "尚欠 " + fmt(r.balance) + " 未給";
+      if(r.balance < 0) return "多還 " + fmt(r.balance);
+      return "已還清";
+    }
+    if(r.balance > 0) return "未收回 " + fmt(r.balance);
+    if(r.balance < 0) return "多收回 " + fmt(r.balance);
+    return "已收回";
+  }
+  /* 債務明細原文裡的數字遮成亂碼（我欠A 90000 → 我欠A ＊＊＊＊＊），名字照顯示 */
+  function maskDebtText(t){
+    return assetsUnlocked ? t
+      : String(t).replace(/[\d０-９][\d０-９,，.]*(?:\s*(?:萬|万|千|百))?/g, MASK);
+  }
+  function personDetailHtml(r){
+    if(!r.entries.length)
+      return '<div class="personDetail"><div class="detailEmpty">尚無明細</div></div>';
+    var list = r.entries.slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return b.id - a.id;
+    });
+    return '<div class="personDetail">' + list.map(function(d){
+      var parts = d.date.split("-");
+      var cls = d.kind === "owe" ? "minus" : d.kind === "owed" ? "plus" : "";
+      return '<div class="detailRow"><div class="dd">' + (+parts[1]) + "/" + (+parts[2]) + "</div>"
+        + '<div class="dt">' + esc(maskDebtText(debtRecordText(d))) + "</div>"
+        + '<div class="amt ' + (assetsUnlocked ? cls : "masked") + '"><span class="tag">' + debtKindLabel(d.kind) + "</span>" + (assetsUnlocked ? fmt(d.amt) : MASK) + "</div>"
+        + '<button type="button" class="iconbtn" data-edit-debt="' + d.id + '" aria-label="修改明細">✎</button>'
+        + '<button type="button" class="iconbtn" data-del-debt="' + d.id + '" aria-label="刪除明細">✕</button></div>';
+    }).join("") + "</div>";
+  }
+  function manualRowsHtml(){
+    return personRows().map(function(r){
+      var open = !!expandedPersons[r.key];
+      var enc = esc(encodeURIComponent(r.key));
+      var cls = !assetsUnlocked ? "masked"
+        : r.balance === 0 ? "" : (r.side === "owe" ? "minus" : "plus");
+      /* 尚欠的人一顆「還款」（我還他）、未收回的人一顆「收回」（他還我）；
+         已還清／已收回就不用按，不顯示按鈕。沒解鎖每人都顯示按鈕
+         （不洩漏誰已還清），按下去先跳密碼，解鎖後才操作 */
+      var payBtn = (!assetsUnlocked || r.balance > 0)
+        ? '<button type="button" class="payBtn" data-pay-open="' + enc + '">'
+          + (r.side === "owe" ? "還款" : "收回") + "</button>"
+        : "";
+      var payPanel = "";
+      if(payKey === r.key){
+        payPanel = '<div class="payPanel">'
+          + '<span class="payLab">' + (r.side === "owe" ? "我還" + esc(r.name) : esc(r.name) + "還我") + "</span>"
+          + '<input type="text" class="payInput" inputmode="decimal" autocomplete="off" enterkeyhint="done"'
+          + ' placeholder="金額" aria-label="' + (r.side === "owe" ? "還款金額" : "收回金額") + '"'
+          + ' value="' + esc(payDraft) + '" />'
+          + '<button type="button" class="btn-confirm" data-pay-confirm="' + enc + '">確定</button>'
+          + '<button type="button" class="payCancel" data-pay-cancel="1">取消</button>'
+          + '<div class="payHint' + (payHintMsg ? " show" : "") + '">' + esc(payHintMsg) + "</div></div>";
+      }
+      return '<div class="row person">'
+        + '<button type="button" class="personMain" data-toggle-person="' + enc
+        + '" aria-expanded="' + open + '" aria-label="' + esc(r.name) + ' 明細">'
+        + '<span class="tx"><span class="t">' + esc(r.name) + '</span></span>'
+        + '<span class="amt ' + cls + '">' + personBalanceLabel(r) + "</span>"
+        + '<span class="chev">' + (open ? "⌄" : "›") + "</span></button>"
+        + payBtn
+        + '<button type="button" class="iconbtn" data-del-person="' + enc + '" aria-label="刪除這行">✕</button></div>'
+        + payPanel
+        + (open ? personDetailHtml(r) : "");
+    }).join("");
+  }
+  /* 按還款／收回打金額確定：記一筆明細（日期＋我還X／X還我＋金額），
+     那個人餘額扣掉、上面欠款總額／未收回／目前債務同步變，
+     並展開他的明細馬上看得到這一筆。例 A 尚欠 9,000 按還款打 1000 →
+     A 尚欠 8,000 未給、欠款總額少 1,000；B 未收回 30,000 按收回打 3000 →
+     B 未收回 27,000、欠款總額不動 */
+  function confirmPay(key){
+    if(!assetsUnlocked){ openLock(); return; } /* 還款／收回要先解鎖 */
+    var row = null;
+    personRows().forEach(function(r){ if(r.key === key) row = r; });
+    if(!row){ payKey = null; payDraft = ""; payHintMsg = ""; renderAll(); return; }
+    var rawAmt = String(payDraft || "").trim()
+      .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 65248); })
+      .replace(/，/g, ",");
+    var amt = debtAmountValue(rawAmt.replace(/\s+/g, ""));
+    if(!rawAmt || !amt){
+      payHintMsg = row.side === "owe" ? "先打還款金額，例如 1000" : "先打收回金額，例如 3000";
+      renderAll();
+      var inp = document.querySelector((page === "stats" ? "#page-stats" : "#page-book") + " .payInput");
+      if(inp) inp.focus();
+      return;
+    }
+    debts.push({ id:nextId(debts), date:todayStr(),
+                 kind:row.side === "owe" ? "repay" : "collect",
+                 name:row.name, amt:amt,
+                 text:row.side === "owe" ? "我還" + row.name : row.name + "還我" });
+    unhidePerson(row.name, row.side);
+    expandedPersons[row.key] = true;
+    payKey = null; payDraft = ""; payHintMsg = "";
+    saveDebts(); renderAll();
+  }
+  /* 新增一行：暱稱＋金額兩框，按「債務」歸尚欠、按「未收回」歸未收回。
+     例暱稱 A、金額 9000 按債務 → 名單 A 尚欠 9,000 未給；
+     暱稱 B、金額 30000 按未收回 → 名單 B 未收回 30,000 */
+  function addManual(kind){
+    if(!assetsUnlocked){ openLock(); return; } /* 新增名單要先解鎖 */
+    var nameInp = $("manualName"), amtInp = $("manualAmt"), hint = $("manualHint");
+    var name = nameInp.value.trim();
+    var rawAmt = amtInp.value.trim()
+      .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 65248); })
+      .replace(/，/g, ",");
+    var amt = debtAmountValue(rawAmt.replace(/\s+/g, ""));
+    function fail(msg, inp){
+      hint.textContent = msg;
+      hint.className = "hint show";
+      inp.focus();
+    }
+    if(!name){ fail("先打暱稱，例如 A", nameInp); return; }
+    if(!rawAmt || !amt){ fail("先打金額，例如 9000", amtInp); return; }
+    hint.textContent = "";
+    hint.className = "hint";
+    /* 打的金額就是那個人目前餘額：起點＝打的金額－當下明細淨額，
+       之後登記還／收回自動扣、再欠自動加；同名同邊已有一行就改那行、不重複 */
+    var key = personKey(name, kind), net = 0;
+    debts.forEach(function(d){
+      if(personKey(d.name, debtSide(d.kind)) === key)
+        net += (d.kind === "owe" || d.kind === "owed") ? d.amt : -d.amt;
+    });
+    var found = null;
+    manualList = manualList.filter(function(x){
+      if(personKey(x.name, x.kind) !== key) return true;
+      if(!found) found = x;
+      return false; /* 同名同邊舊行併成一行 */
+    });
+    if(found){
+      found.name = name; found.kind = kind; found.amt = amt - net;
+      manualList.push(found);
+    }else{
+      manualList.push({ id:nextId(manualList), name:name, kind:kind, amt:amt - net });
+    }
+    unhidePerson(name, kind);
+    saveManualList();
+    nameInp.value = "";
+    amtInp.value = "";
+    renderAll();
+  }
+
+  /* ---------- 解析輸入：看 + - ---------- */
+  function parse(raw){
+    var s = String(raw || "").trim().replace(/＋/g,"+").replace(/－|—|–/g,"-");
+    if(!s) return { err:"請輸入明細" };
+    var signMatch = s.match(/[+\-]/);
+    if(!signMatch) return { err: dir === "daily"
+      ? "要打 ＋ 或 －，＋ 自動歸入收入進帳"
+      : dir === "work"
+      ? "要打 ＋ 或 －，＋ 是進帳、－ 是儲值"
+      : DEBT_HINT };
+    var sign = signMatch[0] === "-" ? -1 : 1;
+    var numMatch = s.match(/\d[\d,]*(\.\d+)?/);
+    if(!numMatch) return { err:"還沒打金額" };
+    var amt = parseFloat(numMatch[0].replace(/,/g,""));
+    if(!amt) return { err:"金額不能是 0" };
+    var text = s.replace(/[+\-]/," ").replace(numMatch[0]," ")
+                .replace(/\s+/g," ").trim();
+    return { amt: sign * amt, text: text || "明細" };
+  }
+
+  /* ---------- 記帳頁 ---------- */
+  function renderCards(){
+    var d = new Date(), html = "";
+    $("cards").style.gridTemplateColumns = dir === "debt" ? "1fr 1fr" : "";
+    if(dir === "debt"){
+      /* 上面兩格：欠款總額＝目前債務、未收回＝目前未收回，兩邊不相扣；
+         兩小行唯讀自動顯示同一組數字，名單增刪、還款／收回自動加減 */
+      var dt = debtTotals();
+      /* 沒解鎖兩格亂碼，點一下輸入密碼；解鎖後點一下再遮起來 */
+      html = assetsUnlocked
+        ? card("欠款總額", plain(dt.oweTotal), dt.oweTotal > 0 ? "minus" : "plus", ' data-unlock="1" title="點一下遮起來"')
+        + card("未收回", plain(dt.owedTotal), "plus", ' data-unlock="1" title="點一下遮起來"')
+        : card("欠款總額", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
+        + card("未收回", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"');
+    }else if(dir === "daily"){
+      var m2 = sums(ofDir("daily").filter(function(e){ return inMonth(e, d.getFullYear(), d.getMonth()); }), "daily");
+      /* 本月總課金＝本月每天按確定儲值的總和，明細 + 不算；
+         本月揮霍＝本月支出，剩下的揮霍額度＝總課金－揮霍，算法不變只改名 */
+      var putTotal = putsInMonth(d.getFullYear(), d.getMonth());
+      var bal2 = putTotal - m2.exp;
+      html = card("本月總課金", "+" + fmt(putTotal), "plus")
+           + card("本月揮霍", "−" + fmt(m2.exp), "minus")
+           + card("剩下的揮霍額度", signed(bal2), bal2 < 0 ? "minus" : "plus");
+    }else{
+      /* 收入：+ 是進帳（含日常打的 +）、- 是儲值出去；累積＝目前身家，
+         跨月時上月底累積結轉成新月份現有資產，本月進帳／儲值重新算 */
+      var m = sums(bookEntries(dir).filter(function(e){ return inMonth(e, d.getFullYear(), d.getMonth()); }), dir);
+      /* 儲值＝日常每日開銷儲值（＋舊收入自己打的 -）；
+         累積＝現有資產（沒填算 0）＋它所屬月份起的進帳－儲值，結轉後就是
+         現有資產＋本月進帳－本月儲值，例 10,000＋100－1,500 → 累積 8,600 */
+      var putM = putsInMonth(d.getFullYear(), d.getMonth());
+      var balAll = (currentAssets || 0)
+        + flowBetween(assetsMonth, nextMonthKey(currentMonthKey())).net;
+      /* 累積遮罩：沒解鎖顯示亂碼（顏色中性、不洩漏正負），點一下輸入密碼；
+         解鎖後點一下再遮起來。本月進帳／本月儲值不遮 */
+      html = card("本月進帳", "+" + fmt(m.inc), "plus")
+           + card("本月儲值", "−" + fmt(m.exp + putM), "minus")
+           + (assetsUnlocked
+              ? card("累積", plain(balAll), balAll < 0 ? "minus" : "plus", ' data-unlock="1" title="點一下遮起來"')
+              : card("累積", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"'));
+    }
+    $("cards").innerHTML = html;
+    function card(lab, val, cls, attr){
+      return '<div class="card"' + (attr || "") + '><div class="lab">' + lab + '</div><div class="val ' + cls + '">' + val + "</div></div>";
+    }
+  }
+
+  function renderDaily(){
+    /* 收入只看不打、債務改名單按鈕操作（還款／收回），登記輸入框都收起；
+       只有按修改舊明細那一筆時暫時出現、改完收起 */
+    $("entryBox").style.display =
+      ((dir === "work" && editingId === null) ||
+       (dir === "debt" && editingDebtId === null)) ? "none" : "";
+    $("inp").placeholder = dir === "daily" ? "輸入"
+      : dir === "debt" ? "修改明細，例如 我欠A 90000" : "輸入明細";
+    $("addBtn").textContent = (editingId !== null || editingDebtId !== null) ? "儲存修改" : dir === "daily" ? "登記" : "記一筆";
+    var panel = $("dailyPanel");
+    panel.style.display = dir === "daily" ? "flex" : "none";
+    if(dir !== "daily") return;
+    var spent = 0, t = todayStr();
+    ofDir("daily").forEach(function(e){
+      if(e.date === t && e.amt < 0) spent += -e.amt;
+    });
+    /* 今日揮霍額度＝今天儲值累加總額－今日明細 - 總額；明細 + 不算，沒儲值過就不算 */
+    var putToday = todayPut();
+    var left = putToday - spent;
+    var lv = $("dailyLeft");
+    if(left === 0){
+      lv.innerHTML = "恭喜您揮霍完畢 👍<br>歡迎儲值";
+      lv.className = "dval welcome";
+    }else{
+      lv.textContent = left < 0 ? "−" + fmt(left) : fmt(left);
+      lv.className = "dval" + (left < 0 ? " over" : "");
+    }
+    $("dailyLab").textContent = left < 0 ? "今日超支" : "今日揮霍額度";
+    $("dailySpent").textContent = "今日已儲值 " + fmt(putToday) + "・已花 " + fmt(spent);
+    /* 金額欄不自動填舊金額：打多少按確定就再儲值多少，按完清空免得誤按重複儲值 */
+  }
+
+  function rowHtml(e){
+    var spacer = '<span style="width:36px;min-width:36px"></span>';
+    var btns = e.isPut
+      ? spacer + '<button type="button" class="iconbtn" data-del-put="' + e.id + '" aria-label="刪除儲值">✕</button>'
+      : '<button type="button" class="iconbtn" data-edit="' + e.id + '" aria-label="修改">✎</button>'
+      + '<button type="button" class="iconbtn" data-del="' + e.id + '" aria-label="刪除">✕</button>';
+    return '<div class="row"><div class="tx"><div class="t">' + esc(e.text) + '</div>'
+      + '<div class="d">' + esc(e.date.replace(/-/g,"/")) + '</div></div>'
+      + '<div class="amt ' + (e.amt < 0 ? "minus" : "plus") + '">' + signed(e.amt) + "</div>"
+      + btns + "</div>";
+  }
+
+  function rowHtmlDebt(d){
+    var cls = d.kind === "owe" ? "minus" : d.kind === "owed" ? "plus" : "";
+    /* 明細頁債務金額與原文數字一起遮，名字照顯示 */
+    return '<div class="row"><div class="tx"><div class="t">' + esc(maskDebtText(debtRecordText(d))) + '</div>'
+      + '<div class="d">' + esc(d.date.replace(/-/g,"/")) + '</div></div>'
+      + '<div class="amt ' + (assetsUnlocked ? cls : "masked") + '"><span class="tag">' + debtKindLabel(d.kind) + "</span>" + (assetsUnlocked ? fmt(d.amt) : MASK) + "</div>"
+      + '<button type="button" class="iconbtn" data-edit-debt="' + d.id + '" aria-label="修改明細">✎</button>'
+      + '<button type="button" class="iconbtn" data-del-debt="' + d.id + '" aria-label="刪除明細">✕</button></div>';
+  }
+
+  function renderRecent(){
+    /* 日常開銷記帳頁下面不放總明細，只留格子、歡迎課金、輸入與登記；
+       總明細在收入記帳頁下方看，債務維持自己的明細 */
+    $("recentWrap").style.display = dir === "daily" ? "none" : "";
+    $("manualAdd").className = "manualAdd" + (dir === "debt" ? " show" : "");
+    /* 新增名單沒解鎖不能打，點輸入框先跳密碼 */
+    ["manualName","manualAmt"].forEach(function(id){
+      var el = $(id);
+      el.readOnly = !assetsUnlocked;
+      el.className = assetsUnlocked ? "" : "lockedInput";
+    });
+    if(dir !== "debt"){ $("manualHint").className = "hint"; }
+    if(dir === "debt"){
+      /* 債務下方名單每人顯示餘額，點名字展開他的明細 */
+      var rows = manualRowsHtml();
+      var n = personRows().length;
+      $("recentTitle").textContent = "債務名單";
+      $("recentN").textContent = n ? "共 " + n + " 人・點名字看明細" : "";
+      $("recent").innerHTML = rows || '<div class="empty">尚無名單，在下面新增暱稱與金額</div>';
+      return;
+    }
+    $("recentTitle").textContent = "總明細";
+    var all = displayEntries(dir);
+    var list = sortDesc(all).slice(0,10);
+    $("recentN").textContent = all.length ? "共 " + all.length + " 筆" : "";
+    $("recent").innerHTML = list.length ? list.map(rowHtml).join("")
+      : '<div class="empty">尚無紀錄</div>';
+  }
+
+  function showHint(msg){
+    var h = $("hint");
+    h.textContent = msg || "";
+    h.className = "hint" + (msg ? " show" : "");
+  }
+
+  function submit(){
+    if(dir === "work" && editingId === null) return; /* 收入只看不打，總明細修改那一筆除外 */
+    if(dir === "debt"){
+      if(!assetsUnlocked){ openLock(); return; } /* 改債務明細要先解鎖 */
+      if(editingDebtId === null) return; /* 債務用名單還款／收回按鈕，不再登記輸入 */
+      var rd = parseDebt($("inp").value);
+      if(rd.err){ showHint(rd.err); $("inp").focus(); return; }
+      showHint("");
+      if(editingDebtId !== null){
+        debts.forEach(function(d){
+          if(d.id === editingDebtId){ d.kind = rd.kind; d.name = rd.name; d.amt = rd.amt; d.text = rd.text; }
+        }); /* 改完顯示照起點＋明細淨額重算，自動照差額調 */
+        endEdit();
+      }
+      /* 登記到的人名單餘額自動更新；之前刪掉那行的人重新出現 */
+      unhidePerson(rd.name, debtSide(rd.kind));
+      saveDebts(); renderAll();
+      return;
+    }
+    var r = parse($("inp").value);
+    if(r.err){ showHint(r.err); $("inp").focus(); return; }
+    /* 日常開銷的 + 照記同一筆：日常明細顯示、日常上面格子不動，自動歸入收入進帳（見 bookEntries） */
+    showHint("");
+    if(editingId !== null){
+      entries.forEach(function(e){
+        if(e.id === editingId){ e.amt = r.amt; e.text = r.text; }
+      });
+      endEdit();
+    }else{
+      var nid = Date.now();
+      entries.forEach(function(e){ if(e.id >= nid) nid = e.id + 1; });
+      entries.push({ id: nid, dir: dir, amt: r.amt, text: r.text, date: todayStr() });
+      $("inp").value = "";
+    }
+    save(); renderAll();
+  }
+
+  function startEdit(id){
+    var e = null;
+    entries.forEach(function(x){ if(x.id === id) e = x; });
+    if(!e) return;
+    var sameDir = e.dir === dir;
+    if(!sameDir) lockNow(); /* 換帳本就上鎖 */
+    dir = e.dir; /* 修改切回它那一本；收入的舊筆修改時輸入框暫時出現 */
+    editingId = id;
+    syncDirs(); goPage("book", sameDir); /* 同帳本按修改跳記帳頁是操作流程，不上鎖 */
+    $("inp").value = (e.amt < 0 ? "-" : "+") + Math.abs(e.amt) + " " + e.text;
+    $("addBtn").textContent = "儲存修改";
+    $("cancelEdit").className = "btn-ghost show";
+    showHint("");
+    window.scrollTo(0,0);
+    $("inp").focus();
+  }
+  function startEditDebt(id){
+    var d = null;
+    debts.forEach(function(x){ if(x.id === id) d = x; });
+    if(!d) return;
+    if(!assetsUnlocked){ openLock(); return; } /* 改債務明細要先解鎖，輸入框才帶真金額 */
+    var sameDirD = dir === "debt";
+    if(!sameDirD) lockNow();
+    dir = "debt";
+    editingId = null;
+    editingDebtId = id;
+    syncDirs(); goPage("book", sameDirD);
+    /* 原文已含金額就整句帶回來改，不要再補一個金額變兩個數字 */
+    $("inp").value = d.text ? d.text : debtRecordText(d) + " " + d.amt;
+    $("cancelEdit").className = "btn-ghost show";
+    showHint("");
+    window.scrollTo(0,0);
+    $("inp").focus();
+  }
+  function endEdit(){
+    editingId = null;
+    editingDebtId = null;
+    $("inp").value = "";
+    $("addBtn").textContent = dir === "daily" ? "登記" : "記一筆";
+    $("cancelEdit").className = "btn-ghost";
+    showHint("");
+  }
+
+  /* ---------- 明細頁 ---------- */
+  function renderList(){
+    $("monthLab").textContent = viewY + " 年 " + (viewM+1) + " 月";
+    if(dir === "debt"){
+      /* 債務明細頁是登記紀錄：刪改了名單、兩格與目前債務同步重算 */
+      $("listTitle").textContent = "債務明細";
+      var qd = $("q").value.trim();
+      var dlist = debts.filter(function(d){
+        return inMonth(d, viewY, viewM)
+          && (!qd || d.name.indexOf(qd) !== -1 || debtRecordText(d).indexOf(qd) !== -1);
+      }).slice().sort(function(a,b){
+        if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return b.id - a.id;
+      });
+      $("listN").textContent = dlist.length ? dlist.length + " 筆" : "";
+      if(!dlist.length){
+        $("monthList").innerHTML = '<div class="empty">' + (qd ? "找不到符合的明細" : "這個月尚無明細") + "</div>";
+        return;
+      }
+      var dhtml = "", dcur = "";
+      dlist.forEach(function(d){
+        if(d.date !== dcur){
+          dcur = d.date;
+          var parts = dcur.split("-");
+          dhtml += '<div class="dayhead"><span>' + (+parts[1]) + "/" + (+parts[2]) + "</span></div>";
+        }
+        dhtml += rowHtmlDebt(d);
+      });
+      $("monthList").innerHTML = dhtml;
+      return;
+    }
+    $("listTitle").textContent = "總明細";
+    var q = $("q").value.trim();
+    var list = sortDesc(displayEntries(dir).filter(function(e){
+      return inMonth(e, viewY, viewM) && (!q || e.text.indexOf(q) !== -1);
+    }));
+    $("listN").textContent = list.length
+      ? list.length + " 筆・" + signed(displaySum(list, dir)) : "";
+    if(!list.length){
+      $("monthList").innerHTML = '<div class="empty">' + (q ? "找不到符合的明細" : "這個月尚無紀錄") + "</div>";
+      return;
+    }
+    var html = "", curDay = "";
+    list.forEach(function(e){
+      if(e.date !== curDay){
+        curDay = e.date;
+        var daySum = displaySum(list.filter(function(x){ return x.date === curDay; }), dir);
+        var parts = curDay.split("-");
+        html += '<div class="dayhead"><span>' + (+parts[1]) + "/" + (+parts[2]) + '</span>'
+              + '<span class="sum">' + signed(daySum) + "</span></div>";
+      }
+      html += rowHtml(e);
+    });
+    $("monthList").innerHTML = html;
+  }
+
+  /* ---------- 統計頁 ---------- */
+  function renderStats(){
+    var box = $("statsBody");
+    if(dir === "debt"){
+      var dt = debtTotals();
+      var rows = manualRowsHtml();
+      /* 統計頁債務數字一起遮：沒解鎖亂碼、點一下輸入密碼，解鎖後點一下再遮 */
+      box.innerHTML =
+        '<div class="cards" style="grid-template-columns:1fr 1fr">'
+        + (assetsUnlocked
+          ? '<div class="card" data-unlock="1" title="點一下遮起來"><div class="lab">欠款總額</div><div class="val ' + (dt.oweTotal > 0 ? "minus" : "plus") + '">' + plain(dt.oweTotal) + "</div></div>"
+          + '<div class="card" data-unlock="1" title="點一下遮起來"><div class="lab">未收回</div><div class="val plus">' + plain(dt.owedTotal) + "</div></div>"
+          : '<div class="card" data-unlock="1" title="點一下輸入密碼顯示"><div class="lab">欠款總額</div><div class="val masked">' + MASK + "</div></div>"
+          + '<div class="card" data-unlock="1" title="點一下輸入密碼顯示"><div class="lab">未收回</div><div class="val masked">' + MASK + "</div></div>")
+        + "</div>"
+        + '<div class="sec"><span>債務名單</span><span class="n">債務</span></div>'
+        + '<div class="list">' + (rows || '<div class="empty">尚無名單，在下面新增暱稱與金額</div>') + "</div>";
+      return;
+    }
+    /* 統計頁日常欄位跟記帳頁三格同步改名（每列就是一個月，省「本月」兩字） */
+    box.innerHTML = dir === "daily"
+      ? monthTable("總課金", "揮霍", "剩下的揮霍額度")
+      : monthTable("進帳", "儲值", "累積", true);
+  }
+  function monthTable(l1, l2, l3, cumulative){
+    var months = {};
+    bookEntries(dir).forEach(function(e){ months[e.date.slice(0,7)] = true; });
+    if(dir === "daily" || dir === "work")
+      dailyPuts.forEach(function(p){ months[p.date.slice(0,7)] = true; });
+    var keys = Object.keys(months).sort().reverse();
+    var head = '<div class="sec"><span>每月統計</span><span class="n">' + DIRS[dir] + "</span></div>"
+      + '<div class="list"><div class="statrow head"><div>月份</div>'
+      + '<div class="v">' + l1 + '</div><div class="v">' + l2 + '</div><div class="v">' + l3 + "</div></div>";
+    if(!keys.length) return head + '<div class="empty">尚無紀錄</div></div>';
+    /* 收入統計的累積以現有資產為錨一路累加（沒填算 0）：它所屬月份之後
+       往後加進帳－儲值，之前的月份從現有資產往回扣，跨月結轉後
+       歷史月份的月底身家不會重複算，最新月份跟上面累積格一致 */
+    var cumByKey = {};
+    if(cumulative){
+      var base = currentAssets || 0;
+      keys.forEach(function(k){
+        cumByKey[k] = k >= assetsMonth
+          ? base + flowBetween(assetsMonth, nextMonthKey(k)).net
+          : base - flowBetween(nextMonthKey(k), assetsMonth).net;
+      });
+    }
+    var rows = keys.map(function(k){
+      var y = +k.slice(0,4), m = +k.slice(5,7) - 1;
+      var s = sums(bookEntries(dir).filter(function(e){ return inMonth(e,y,m); }), dir);
+      /* 日常開銷的總課金只算每天儲值總和，明細 + 不算（sums 已排除） */
+      var inc = dir === "daily" ? putsInMonth(y, m) : s.inc;
+      var exp = s.exp + (dir === "work" ? putsInMonth(y, m) : 0);
+      var bal = cumulative ? cumByKey[k] : inc - exp;
+      /* 統計頁累積欄一起遮：沒解鎖亂碼、點一下輸入密碼，解鎖後點一下再遮 */
+      var balCell = cumulative && !assetsUnlocked
+        ? '<div class="v masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK + "</div>"
+        : '<div class="v"' + (cumulative ? ' data-unlock="1" title="點一下遮起來" style="cursor:pointer;' : ' style="')
+          + 'font-weight:700;color:' + (bal < 0 ? "var(--minus)" : "var(--plus)") + '">' + (cumulative ? plain(bal) : signed(bal)) + "</div>";
+      return '<div class="statrow"><div class="mo">' + y + "/" + (m+1) + "</div>"
+        + '<div class="v" style="color:var(--plus)">+' + fmt(inc) + "</div>"
+        + '<div class="v" style="color:var(--minus)">−' + fmt(exp) + "</div>"
+        + balCell + "</div>";
+    }).join("");
+    return head + rows + "</div>";
+  }
+
+  /* ---------- 備份頁 ---------- */
+  function backupText(){
+    var dt = debtTotals();
+    return JSON.stringify({ app:"sin03-account-book", ver:1, appTitle:customTitle,
+      entries:entries, debts:debts,
+      manualList:manualList, hiddenPersons:hiddenPersons,
+      oweExtra:oweExtra, owedExtra:owedExtra,
+      /* 舊版欄位換算成舊公式能還原同一組總額的值，舊備份／舊版都讀得回來 */
+      debtBase:(dt.oweTotal - dt.owedTotal) - dt.regNet, uncollectedBase:dt.owedTotal - dt.regOwed,
+      currentDebt:dt.net, currentUncollected:dt.owedTotal,
+      dailyPuts:dailyPuts, assets:currentAssets, assetsMonth:assetsMonth }, null, 1);
+  }
+  function renderBackup(){
+    $("backupInfo").textContent = "目前共 " + (entries.length + debts.length) + " 筆紀錄（日常開銷 "
+      + ofDir("daily").length + "・收入 " + ofDir("work").length + "・債務明細 "
+      + debts.length + "）。";
+  }
+  function flash(id, msg, err){
+    var el = $(id);
+    el.textContent = msg;
+    el.className = "msg show" + (err ? " err" : "");
+    setTimeout(function(){ el.className = "msg"; }, 2600);
+  }
+  /* 每月備份通知：記住上次備份的月份（只存月份字串，不含任何紀錄內容），
+     每個月第一次打開、且本月還沒備份就跳提醒；按「現在備份」下載備份檔
+     並記住本月已備份，按「晚點」只關掉、不記，下次打開再提醒。
+     備份頁手動按「下載備份」也一樣更新備份月份，本月就不再跳。
+     還沒有任何紀錄時不跳（沒東西可備份），等有紀錄後下次打開再提醒。 */
+  var LAST_BACKUP_KEY = "sin03-last-backup-month-v1";
+  function lastBackupMonth(){
+    try{
+      var m = localStorage.getItem(LAST_BACKUP_KEY);
+      return /^\d{4}-\d{2}$/.test(m || "") ? m : "";
+    }catch(e){ return ""; }
+  }
+  function markBackedUpThisMonth(){
+    try{ localStorage.setItem(LAST_BACKUP_KEY, currentMonthKey()); }catch(e){}
+  }
+  function downloadBackup(){
+    var blob = new Blob([backupText()], { type:"text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = appTitleText().replace(/[\\/:*?"<>|]/g, "") + "備份-" + todayStr() + ".txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    markBackedUpThisMonth();
+  }
+  function maybeShowBackupRemind(){
+    if(lastBackupMonth() === currentMonthKey()) return;
+    if(!entries.length && !debts.length && !dailyPuts.length
+       && !manualList.length && currentAssets === null) return;
+    $("backupRemind").className = "lock show";
+    setTimeout(function(){ $("backupNowBtn").focus(); }, 60);
+  }
+  function closeBackupRemind(){ $("backupRemind").className = "lock"; }
+
+  /* ---------- 切換 ---------- */
+  function syncDirs(){
+    var btns = $("dirs").querySelectorAll("button");
+    for(var i=0;i<btns.length;i++)
+      btns[i].className = btns[i].getAttribute("data-dir") === dir ? "on" : "";
+  }
+  function goPage(p, keepUnlock){
+    if(p !== page && !keepUnlock) lockNow(); /* 換分頁（明細／統計／備份）就上鎖 */
+    page = p;
+    ["book","list","stats","backup"].forEach(function(k){
+      $("page-"+k).className = "page" + (k === p ? " on" : "");
+    });
+    var btns = $("nav").querySelectorAll("button");
+    for(var i=0;i<btns.length;i++)
+      btns[i].className = btns[i].getAttribute("data-page") === p ? "on" : "";
+    renderAll();
+  }
+  function renderAll(){
+    rolloverAssets(); /* 跨月先結轉，格子與現有資產欄都顯示新月份的數字 */
+    renderTitle(); renderCards(); renderDaily(); renderAssets(); renderDebtRows(); renderRecent(); renderList(); renderStats(); renderBackup();
+  }
+
+  function confirmDaily(){
+    var inp = $("dailyAmt");
+    var v = parseFloat(inp.value.replace(/[^0-9.]/g, ""));
+    if(!isFinite(v) || v <= 0){ inp.focus(); return; }
+    /* 打多少就再儲值多少、累加上去，明細多一筆儲值；按完清空免得誤按重複儲值 */
+    var nid = Date.now();
+    dailyPuts.forEach(function(p){ if(p.id >= nid) nid = p.id + 1; });
+    dailyPuts.push({ id:nid, date:todayStr(), amt:v });
+    savePuts();
+    inp.value = "";
+    renderAll();
+  }
+  $("assetsConfirm").addEventListener("click", confirmAssets);
+  $("assetsAmt").addEventListener("click", function(){
+    if(!assetsUnlocked){ this.blur(); openLock(); }
+  });
+  $("lockOk").addEventListener("click", submitLock);
+  $("lockCancel").addEventListener("click", closeLock);
+  $("lockOverlay").addEventListener("click", function(ev){
+    if(ev.target === this) closeLock();
+  });
+  $("lockPw").addEventListener("keydown", function(ev){
+    if(ev.key !== "Enter") return;
+    ev.preventDefault();
+    /* 設定密碼時第一格按 Enter 先跳第二格，解鎖時直接送出 */
+    if(!savedPass() && !$("lockPw2").value) $("lockPw2").focus();
+    else submitLock();
+  });
+  $("lockPw2").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); submitLock(); }
+  });
+  $("assetsAmt").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); confirmAssets(); }
+  });
+  $("dailyConfirm").addEventListener("click", confirmDaily);
+  $("dailyAmt").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); confirmDaily(); this.blur(); }
+  });
+  $("dirs").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-dir]");
+    if(!b) return;
+    if(editingId !== null || editingDebtId !== null) endEdit();
+    payKey = null; payDraft = ""; payHintMsg = "";
+    var newDir = b.getAttribute("data-dir");
+    if(newDir !== dir) lockNow(); /* 切到別的帳本就上鎖，全部遮回亂碼 */
+    dir = newDir;
+    syncDirs(); renderAll();
+  });
+  $("nav").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-page]");
+    if(b) goPage(b.getAttribute("data-page"));
+  });
+  ["manualName","manualAmt"].forEach(function(id){
+    $(id).addEventListener("click", function(){
+      if(!assetsUnlocked){ this.blur(); openLock(); }
+    });
+  });
+  $("manualDebtBtn").addEventListener("click", function(){ addManual("owe"); });
+  $("manualOwedBtn").addEventListener("click", function(){ addManual("owed"); });
+  $("manualName").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); if(!assetsUnlocked){ openLock(); return; } $("manualAmt").focus(); }
+  });
+  $("manualAmt").addEventListener("keydown", function(ev){
+    if(ev.key !== "Enter") return;
+    ev.preventDefault();
+    if(!assetsUnlocked){ openLock(); return; }
+    var hint = $("manualHint");
+    hint.textContent = "按「債務」或「未收回」歸類新增";
+    hint.className = "hint show";
+  });
+  $("addBtn").addEventListener("click", submit);
+  $("cancelEdit").addEventListener("click", function(){ endEdit(); renderAll(); });
+  $("inp").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); submit(); }
+  });
+  document.addEventListener("click", function(ev){
+    /* 點遮罩處：沒解鎖跳密碼（第一次先設定），已解鎖點累積再遮起來 */
+    if(ev.target.closest("[data-unlock]")){
+      if(assetsUnlocked){ lockNow(); renderAll(); }
+      else openLock();
+      return;
+    }
+    var payOpen = ev.target.closest("[data-pay-open]"),
+        payConfirm = ev.target.closest("[data-pay-confirm]"),
+        payCancel = ev.target.closest("[data-pay-cancel]");
+    if(payOpen){
+      if(!assetsUnlocked){ openLock(); return; } /* 還款／收回要先解鎖 */
+      var pk = decodeURIComponent(payOpen.getAttribute("data-pay-open"));
+      if(payKey === pk){ payKey = null; payDraft = ""; payHintMsg = ""; }
+      else{ payKey = pk; payDraft = ""; payHintMsg = ""; }
+      renderAll();
+      if(payKey){
+        var pinp = document.querySelector((page === "stats" ? "#page-stats" : "#page-book") + " .payInput");
+        if(pinp) pinp.focus();
+      }
+      return;
+    }
+    if(payConfirm){
+      confirmPay(decodeURIComponent(payConfirm.getAttribute("data-pay-confirm")));
+      return;
+    }
+    if(payCancel){ payKey = null; payDraft = ""; payHintMsg = ""; renderAll(); return; }
+    var ed = ev.target.closest("[data-edit]"), del = ev.target.closest("[data-del]"),
+        delPut = ev.target.closest("[data-del-put]"),
+        delPerson = ev.target.closest("[data-del-person]"),
+        edDebt = ev.target.closest("[data-edit-debt]"), delDebt = ev.target.closest("[data-del-debt]");
+    if(delPerson){
+      if(!assetsUnlocked){ openLock(); return; } /* 刪名單要先解鎖 */
+      /* 刪名單一行：自己設定的起點刪掉、那個人從名單拿掉，
+         上面總額同步少掉他的餘額；舊明細保留，之後再新增同名會重新出現 */
+      var pkey = decodeURIComponent(delPerson.getAttribute("data-del-person"));
+      manualList = manualList.filter(function(x){
+        return personKey(x.name, x.kind) !== pkey;
+      });
+      if(hiddenPersons.indexOf(pkey) === -1) hiddenPersons.push(pkey);
+      delete expandedPersons[pkey];
+      if(payKey === pkey){ payKey = null; payDraft = ""; payHintMsg = ""; }
+      saveManualList(); saveHiddenPersons(); renderAll();
+      return;
+    }
+    if(delDebt){
+      if(!assetsUnlocked){ openLock(); return; } /* 刪債務明細要先解鎖 */
+      var did = +delDebt.getAttribute("data-del-debt");
+      /* 刪明細後顯示照起點＋明細淨額重算，那筆的影響自動扣回 */
+      debts = debts.filter(function(d){ return d.id !== did; });
+      if(editingDebtId === did) endEdit();
+      saveDebts(); renderAll();
+      return;
+    }
+    if(edDebt){ startEditDebt(+edDebt.getAttribute("data-edit-debt")); return; }
+    var togglePerson = ev.target.closest("[data-toggle-person]");
+    if(togglePerson){
+      /* 點名單某人展開／收起他的明細 */
+      var tkey = decodeURIComponent(togglePerson.getAttribute("data-toggle-person"));
+      if(expandedPersons[tkey]) delete expandedPersons[tkey];
+      else expandedPersons[tkey] = true;
+      renderAll();
+      return;
+    }
+    if(delPut){
+      /* 刪掉一筆儲值，日常與收入兩邊同步扣回 */
+      var pid = +delPut.getAttribute("data-del-put");
+      dailyPuts = dailyPuts.filter(function(p){ return p.id !== pid; });
+      savePuts(); renderAll();
+      return;
+    }
+    if(ed) startEdit(+ed.getAttribute("data-edit"));
+    if(del){
+      var id = +del.getAttribute("data-del");
+      entries = entries.filter(function(e){ return e.id !== id; });
+      if(editingId === id) endEdit();
+      save(); renderAll();
+    }
+  });
+  $("prevM").addEventListener("click", function(){
+    viewM--; if(viewM < 0){ viewM = 11; viewY--; } renderList();
+  });
+  $("nextM").addEventListener("click", function(){
+    viewM++; if(viewM > 11){ viewM = 0; viewY++; } renderList();
+  });
+  $("q").addEventListener("input", renderList);
+  document.addEventListener("input", function(ev){
+    if(ev.target.classList && ev.target.classList.contains("payInput")){
+      payDraft = ev.target.value;
+      if(payHintMsg){
+        payHintMsg = "";
+        var h = ev.target.closest(".payPanel").querySelector(".payHint");
+        if(h){ h.textContent = ""; h.className = "payHint"; }
+      }
+    }
+  });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Enter" && ev.target.classList && ev.target.classList.contains("payInput")){
+      ev.preventDefault();
+      if(payKey) confirmPay(payKey);
+    }
+  });
+
+  $("dlBtn").addEventListener("click", function(){
+    downloadBackup(); /* 手動下載也記住本月已備份，提醒本月不再跳 */
+    flash("backupMsg", "備份檔已下載");
+  });
+  $("backupNowBtn").addEventListener("click", function(){
+    downloadBackup();
+    closeBackupRemind();
+  });
+  $("backupLaterBtn").addEventListener("click", closeBackupRemind);
+  $("backupRemind").addEventListener("click", function(ev){
+    if(ev.target === this) closeBackupRemind(); /* 點外面跟按晚點一樣，下次打開再提醒 */
+  });
+  $("copyBtn").addEventListener("click", function(){
+    var tx = backupText();
+    function done(){ flash("backupMsg", "備份文字已複製"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(tx).then(done, function(){ fallback(); });
+    }else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = tx; document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ flash("backupMsg", "複製失敗，請用下載備份", true); }
+      ta.remove();
+    }
+  });
+  $("restoreBtn").addEventListener("click", function(){
+    var raw = $("restoreTx").value.trim();
+    if(!raw){ flash("restoreMsg", "先貼上備份文字", true); return; }
+    try{
+      var data = JSON.parse(raw);
+      var arr = Array.isArray(data) ? data : data.entries;
+      if(!Array.isArray(arr)) throw 0;
+      var clean = arr.filter(function(e){
+        return e && DIRS[e.dir] && typeof e.amt === "number" && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.id;
+      }).map(function(e){
+        return { id:+e.id, dir:e.dir, amt:+e.amt, text:String(e.text || "明細"), date:String(e.date) };
+      });
+      /* 債務登記跟著備份走；舊備份的債務筆（＋借入／－還款）搬成登記不遺失 */
+      var legacyDebts = clean.filter(function(e){ return e.dir === "debt"; });
+      entries = clean.filter(function(e){ return e.dir !== "debt"; });
+      debts = (data && Array.isArray(data.debts))
+        ? cleanDebts(data.debts)
+        : cleanDebts(legacyDebts.map(legacyDebt));
+      saveDebts();
+      /* 目前債務／目前未收回起點跟著備份走；舊備份只有目前債務顯示值，
+         就換算成起點（顯示值－明細淨額）；都沒帶就回到只照明細算，不留這台的舊金額 */
+      var obj = (data && !Array.isArray(data)) ? data : {};
+      var dbv = parseFloat(obj.debtBase), ubv = parseFloat(obj.uncollectedBase);
+      debtBase = ("debtBase" in obj && isFinite(dbv)) ? dbv : null;
+      uncollectedBase = ("uncollectedBase" in obj && isFinite(ubv)) ? ubv : null;
+      if(debtBase === null && !("debtBase" in obj)){
+        var cdv = parseFloat(obj.currentDebt);
+        if(isFinite(cdv)) debtBase = cdv - debtTotals().regNet;
+      }
+      if(uncollectedBase === null && !("uncollectedBase" in obj)){
+        var cuv = parseFloat(obj.currentUncollected);
+        if(isFinite(cuv)) uncollectedBase = cuv - debtTotals().regOwed;
+      }
+      saveDebtBases();
+      /* 自己設定的債務名單跟著備份走；舊備份沒帶就清空，不留這台的舊名單 */
+      manualList = cleanManualList(obj.manualList);
+      saveManualList();
+      hiddenPersons = cleanHidden(obj.hiddenPersons);
+      saveHiddenPersons();
+      /* 名單外差額跟著備份走；舊備份沒帶就照舊規則：有名單差額歸 0、
+         只有上面金額就留成差額，上面總額跟名單同步、不重複算 */
+      var oev = parseFloat(obj.oweExtra), uev = parseFloat(obj.owedExtra);
+      if(("oweExtra" in obj && isFinite(oev)) || ("owedExtra" in obj && isFinite(uev))){
+        oweExtra = isFinite(oev) ? oev : 0;
+        owedExtra = isFinite(uev) ? uev : 0;
+      }else{
+        var exr = extrasFromLegacy();
+        oweExtra = exr.owe; owedExtra = exr.owed;
+      }
+      saveExtras();
+      payKey = null; payDraft = ""; payHintMsg = "";
+      expandedPersons = {};
+      /* 儲值筆新格式是陣列、舊備份是日期對照表，cleanPuts 兩種都吃 */
+      if(data && data.dailyPuts && typeof data.dailyPuts === "object"){
+        dailyPuts = cleanPuts(data.dailyPuts);
+        savePuts();
+      }
+      if(data && ("assets" in data || "assetsMonth" in data)){
+        var av = parseFloat(data.assets);
+        currentAssets = isFinite(av) ? av : null;
+        /* 備份帶月份就照月份還原（跨月了 renderAll 會自動結轉到當月）；
+           舊備份沒月份，從最早一筆進帳／儲值的月份算起 */
+        assetsMonth = /^\d{4}-\d{2}$/.test(data.assetsMonth || "")
+          ? data.assetsMonth
+          : (earliestFlowMonth() || currentMonthKey());
+        saveAssets();
+      }
+      /* 大標題跟著備份走；舊備份沒帶名字就不動這台現在的名字 */
+      if(obj && "appTitle" in obj){
+        customTitle = cleanTitle(obj.appTitle);
+        saveTitle();
+      }
+      endEdit(); save(); renderAll();
+      $("restoreTx").value = "";
+      flash("restoreMsg", "已還原 " + (entries.length + debts.length) + " 筆紀錄");
+    }catch(e){
+      flash("restoreMsg", "這不是正確的備份文字", true);
+    }
+  });
+
+  /* 大標題改名：點標題或旁邊小提示跳輸入，確定存起來，清空回到「記帳」 */
+  function openRename(){
+    $("renameInp").value = customTitle;
+    $("renameOverlay").className = "lock show";
+    setTimeout(function(){ $("renameInp").focus(); $("renameInp").select(); }, 60);
+  }
+  function closeRename(){ $("renameOverlay").className = "lock"; }
+  function submitRename(){
+    customTitle = cleanTitle($("renameInp").value);
+    saveTitle(); closeRename(); renderTitle();
+  }
+  $("appTitle").addEventListener("click", openRename);
+  $("titleHint").addEventListener("click", openRename);
+  $("appTitle").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); openRename(); }
+  });
+  $("renameOk").addEventListener("click", submitRename);
+  $("renameCancel").addEventListener("click", closeRename);
+  $("renameOverlay").addEventListener("click", function(ev){
+    if(ev.target === this) closeRename();
+  });
+  $("renameInp").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); submitRename(); }
+    else if(ev.key === "Escape"){ ev.preventDefault(); closeRename(); }
+  });
+
+  renderAll();
+  maybeShowBackupRemind(); /* 只在打開時檢查一次，換頁不重跳 */
+})();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script></body>
+</html>
