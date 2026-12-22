@@ -566,9 +566,9 @@
 <div class="lock" id="backupRemind" role="dialog" aria-modal="true" aria-labelledby="backupRemindTitle">
   <div class="lockBox">
     <div class="lockTitle" id="backupRemindTitle">每月備份提醒</div>
-    <div class="lockDesc">這個月還沒備份，備份丟到 LINE 自己聊天室存著</div>
+    <div class="lockDesc">這個月還沒備份，備份丟到 LINE 自己聊天室存著<br>本月只提醒這一次</div>
     <div class="lockBtns">
-      <button type="button" class="lockCancel" id="backupLaterBtn">晚點</button>
+      <button type="button" class="lockCancel" id="backupLaterBtn">知道了</button>
       <button type="button" class="lockOk" id="backupNowBtn">現在備份</button>
     </div>
   </div>
@@ -2546,19 +2546,25 @@
     setTimeout(function(){ el.className = "msg"; }, 2600);
   }
   /* 每月備份通知：記住上次備份的月份（只存月份字串，不含任何紀錄內容），
-     每個月第一次打開、且本月還沒備份就跳提醒；按「現在備份」下載備份檔
-     並記住本月已備份，按「晚點」只關掉、不記，下次打開再提醒。
+     每個月第一次打開、且本月還沒備份就跳提醒，跳過一次就記住本月已提醒，
+     不管按「知道了」、點外面、還是直接關掉，本月都不再跳，下個月才再提醒一次。
+     按「現在備份」下載備份檔並記住本月已備份。
      備份頁手動按「下載備份」也一樣更新備份月份，本月就不再跳。
      還沒有任何紀錄時不跳（沒東西可備份），等有紀錄後下次打開再提醒。 */
   var LAST_BACKUP_KEY = "sin03-last-backup-month-v1";
-  function lastBackupMonth(){
+  var LAST_BACKUP_REMIND_KEY = "sin03-last-backup-remind-month-v1";
+  function storedMonth(key){
     try{
-      var m = localStorage.getItem(LAST_BACKUP_KEY);
+      var m = localStorage.getItem(key);
       return /^\d{4}-\d{2}$/.test(m || "") ? m : "";
     }catch(e){ return ""; }
   }
+  function lastBackupMonth(){ return storedMonth(LAST_BACKUP_KEY); }
   function markBackedUpThisMonth(){
     try{ localStorage.setItem(LAST_BACKUP_KEY, currentMonthKey()); }catch(e){}
+  }
+  function markBackupRemindedThisMonth(){
+    try{ localStorage.setItem(LAST_BACKUP_REMIND_KEY, currentMonthKey()); }catch(e){}
   }
   function downloadBackup(){
     var blob = new Blob([backupText()], { type:"text/plain;charset=utf-8" });
@@ -2571,8 +2577,10 @@
   }
   function maybeShowBackupRemind(){
     if(lastBackupMonth() === currentMonthKey()) return;
+    if(storedMonth(LAST_BACKUP_REMIND_KEY) === currentMonthKey()) return;
     if(!entries.length && !debts.length && !dailyPuts.length
        && !manualList.length && !reminders.length && currentAssets === null) return;
+    markBackupRemindedThisMonth(); /* 跳出當下就記住，本月只跳這一次 */
     $("backupRemind").className = "lock show";
     setTimeout(function(){ $("backupNowBtn").focus(); }, 60);
   }
@@ -2873,7 +2881,7 @@
   });
   $("backupLaterBtn").addEventListener("click", closeBackupRemind);
   $("backupRemind").addEventListener("click", function(ev){
-    if(ev.target === this) closeBackupRemind(); /* 點外面跟按晚點一樣，下次打開再提醒 */
+    if(ev.target === this) closeBackupRemind(); /* 點外面跟按「知道了」一樣，本月不再跳 */
   });
   $("copyBtn").addEventListener("click", function(){
     var tx = backupText();
