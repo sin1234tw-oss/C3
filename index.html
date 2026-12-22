@@ -55,10 +55,13 @@
     border-radius:999px;padding:7px 4px;font-size:13px;font-weight:600;letter-spacing:.08em;
     cursor:pointer;min-height:34px;font-family:inherit;transition:color .15s,border-color .15s}
   .dirs button.on{background:var(--gold);color:#1c1505;border-color:transparent}
-  /* 初始資產／現有資產：收入才顯示的小小一行，不是大卡片 */
+  /* 總帳／本週現金帳：收入才顯示的小小一行，不是大卡片 */
   .assets{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:7px;
     border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 4px 4px 14px}
   .assets .lab{font-size:12px;letter-spacing:.22em;color:var(--muted);white-space:nowrap}
+  /* 星城累計旁邊的第一筆日期小字 */
+  .assets .labSub{font-size:10px;letter-spacing:.04em;color:var(--dim);margin-left:6px;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
   .assets .arow{display:flex;align-items:center;gap:7px}
   .assets input{width:104px;appearance:none;border:1px solid var(--border);
     background:rgba(0,0,0,.35);border-radius:999px;color:var(--plus);font-size:16px;font-weight:600;
@@ -67,15 +70,17 @@
   .assets input:focus{border-color:#8a6d35}
   .assets input::placeholder{color:var(--dim);font-weight:600;letter-spacing:.1em;font-size:13px}
   .assets .btn-confirm{width:60px;min-height:31px;padding:0;font-size:12px}
-  /* 目前欠他／目前欠我／現有資產／本月正負：跟初始資產同一小行、同一樣式，唯讀自動顯示
+  /* 目前欠他／目前欠我／本週現金帳／本週正負／本週存+／本週領-／星城累計：跟總帳同一小行、同一樣式，唯讀自動顯示
      （目前欠他＝欠他總額、目前欠我＝欠我格），不用填、不用按確定 */
   .assets.readonly{padding:8px 16px 8px 14px}
   .assets .aval{font-size:15px;font-weight:600;color:var(--plus);
     font-variant-numeric:tabular-nums;white-space:nowrap}
   .assets .aval.minus{color:var(--minus)}
-  /* 債務／現有資產解鎖鈕跟初始資產的確定鈕同寬；沒按鈕的小行留同寬空位，金額對齊 */
+  /* 債務／本週現金帳解鎖鈕跟總帳的確定鈕同寬；沒按鈕的小行留同寬空位，金額對齊 */
   #debtUnlockBtn,#nowAssetsBtn{width:60px;padding:0}
   .unlockSpacer{width:60px;flex:none}
+  /* 總明細課金儲值是搬入額度、不計正負：金額中性色，不用 + - 號 */
+  .amt.move{color:var(--muted);font-size:14px}
   .manualAdd input.lockedInput{cursor:pointer;color:var(--muted)}
   /* pages */
   .page{display:none;margin-top:11px}
@@ -86,6 +91,11 @@
   .card .lab{font-size:clamp(9.5px,3vw,11px);letter-spacing:.1em;color:var(--muted);white-space:nowrap}
   .card .val{margin-top:3px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .card .val.plus{color:var(--plus)} .card .val.minus{color:var(--minus)}
+  /* 開銷頁三格下面兩格很小的本月：本月總課金／本月揮霍，不搶本週三格 */
+  .cardsMonth{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .cardsMonth .card{padding:5px 6px 4px;border-radius:10px}
+  .cardsMonth .card .lab{font-size:10px}
+  .cardsMonth .card .val{margin-top:1px;font-size:13px}
   /* daily budget */
   .daily{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:7px;
     border:1px solid #6d5a33;background:linear-gradient(180deg,rgba(233,216,166,.065),rgba(233,216,166,.025));border-radius:14px;padding:10px 13px;box-shadow:inset 0 1px 0 rgba(233,216,166,.07)}
@@ -116,6 +126,9 @@
     border-radius:10px;color:var(--ink);font-size:16px;padding:10px 12px;font-family:inherit;outline:none;min-height:42px}
   .entry input[type=text]:focus{border-color:#8a6d35}
   .entry input::placeholder{color:var(--dim);letter-spacing:.14em}
+  /* 開銷頁輸入提示說明：小字放在輸入框下面，不塞在框裡 */
+  .entryNote{margin-top:7px;font-size:11px;line-height:1.6;color:var(--dim);
+    text-align:center;letter-spacing:.04em}
   .row.person{padding-right:4px;gap:5px}
   .personMain{flex:1;min-width:0;display:flex;align-items:center;gap:6px;
     appearance:none;border:0;background:transparent;color:inherit;font-family:inherit;
@@ -224,6 +237,12 @@
     background:transparent;color:var(--muted);font-size:12.5px;letter-spacing:.2em;text-indent:.2em;
     padding:7px 10px;cursor:pointer;min-height:33px;font-family:inherit;display:none}
   .btn-ghost.show{display:block}
+  /* 一鍵清空：只在開銷／收入頁出現的小小一顆，不搶版面、不易誤按 */
+  .clearRow{display:flex;justify-content:flex-end;margin-top:13px}
+  .btn-clear{appearance:none;border:1px solid var(--border);border-radius:999px;
+    background:transparent;color:var(--dim);font-size:11.5px;letter-spacing:.14em;text-indent:.14em;
+    padding:5px 12px;min-height:28px;cursor:pointer;font-family:inherit}
+  .btn-clear:active{color:var(--minus);border-color:#6d4a3a}
   /* records */
   .sec{margin:15px 2px 7px;padding-bottom:6px;border-bottom:1px solid rgba(109,90,51,.38);font-size:12px;font-weight:600;letter-spacing:.3em;color:var(--muted);display:flex;justify-content:space-between;align-items:baseline}
   .sec .n{letter-spacing:.05em;color:var(--dim);font-size:11.5px}
@@ -264,6 +283,18 @@
     padding:10px 13px;border-top:1px solid rgba(58,49,34,.55);font-variant-numeric:tabular-nums}
   .statrow:first-child{border-top:0}
   .statrow.head{font-size:clamp(9.5px,2.9vw,11px);letter-spacing:.08em;color:var(--muted);padding-top:11px;padding-bottom:9px;white-space:nowrap}
+  /* 本月每週收支：小一點緊湊，日期範圍＋進帳／課金／花掉／正負五欄 */
+  .weekrow{display:grid;grid-template-columns:1.18fr 1fr 1fr 1fr 1fr;gap:5px;align-items:center;
+    padding:7px 11px;border-top:1px solid rgba(58,49,34,.55);font-variant-numeric:tabular-nums;
+    font-size:clamp(11.5px,3.4vw,12.5px);white-space:nowrap}
+  .weekrow:first-child{border-top:0}
+  .weekrow.head{font-size:clamp(9.5px,2.9vw,11px);letter-spacing:.08em;color:var(--muted);padding-top:9px;padding-bottom:7px}
+  .weekrow .rg{font-weight:600;color:var(--muted)}
+  .weekrow .v{text-align:right;min-width:0}
+  .weekrow.now{background:rgba(233,216,166,.055)}
+  .weekrow.now .rg{color:var(--plus)}
+  .weekrow.total{border-top:1px solid rgba(168,137,74,.55);font-weight:700}
+  .weekrow.total .rg{color:var(--ink)}
   .statrow .mo{font-size:14px;font-weight:600}
   .statrow .v{text-align:right;font-size:14px;white-space:nowrap}
   .bar{height:8px;border-radius:999px;background:rgba(255,244,214,.08);overflow:hidden;margin-top:12px}
@@ -290,7 +321,7 @@
   .msg{display:none;margin-top:10px;text-align:center;font-size:12.5px;color:var(--plus);letter-spacing:.08em}
   .msg.show{display:block}
   .msg.err{color:var(--minus)}
-  /* 隱私遮罩：初始資產、現有資產、累積與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示 */
+  /* 隱私遮罩：總帳、本週現金帳與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示 */
   .masked{color:var(--muted) !important;letter-spacing:.08em;cursor:pointer}
   .card .val.masked{font-size:17px}
   .statrow .v.masked{font-size:12px}
@@ -329,7 +360,12 @@
     cursor:pointer;min-height:33px;font-family:inherit}
   nav button.on{border-color:#6d5a33;color:var(--plus);background:rgba(233,216,166,.05)}
 </style>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0c0b09"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="記帳"><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}</script></head>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0c0b09">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
 <body>
 <div class="wrap">
   <div class="eyebrow">SIN03 ・ ACCOUNT BOOK</div>
@@ -348,7 +384,7 @@
   </div>
 
   <div class="assets" id="assetsRow">
-    <label class="lab" for="assetsAmt">初始資產</label>
+    <label class="lab" for="assetsAmt">總帳</label>
     <div class="arow">
       <input type="text" id="assetsAmt" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="自己填" />
       <button type="button" class="btn-confirm" id="assetsConfirm">確定</button>
@@ -356,7 +392,7 @@
   </div>
 
   <div class="assets readonly" id="nowAssetsRow">
-    <span class="lab">現有資產</span>
+    <span class="lab">本週現金帳</span>
     <div class="arow">
       <span class="aval" id="nowAssetsAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
       <button type="button" class="btn-confirm" id="nowAssetsBtn" data-unlock="1">遮起來</button>
@@ -383,10 +419,32 @@
   <!-- 記帳 -->
   <section class="page on" id="page-book">
     <div class="cards" id="cards"></div>
-    <div class="assets readonly" id="monthNetRow">
-      <span class="lab" id="monthNetLab">本月正負</span>
+    <div class="cardsMonth" id="monthCards" style="display:none"></div>
+    <div class="assets readonly" id="weekNetRow">
+      <span class="lab">本週正負</span>
       <div class="arow">
-        <span class="aval" id="monthNetAmt">+0</span>
+        <span class="aval" id="weekNetAmt">+0</span>
+        <span class="unlockSpacer"></span>
+      </div>
+    </div>
+    <div class="assets readonly" id="weekSaveRow">
+      <span class="lab">總帳增加</span>
+      <div class="arow">
+        <span class="aval" id="weekSaveAmt">+0</span>
+        <span class="unlockSpacer"></span>
+      </div>
+    </div>
+    <div class="assets readonly" id="weekWithdrawRow">
+      <span class="lab">總帳提領</span>
+      <div class="arow">
+        <span class="aval" id="weekWithdrawAmt">0</span>
+        <span class="unlockSpacer"></span>
+      </div>
+    </div>
+    <div class="assets readonly" id="weekStarRow">
+      <span class="lab">星城累計<span class="labSub" id="weekStarDate"></span></span>
+      <div class="arow">
+        <span class="aval" id="weekStarAmt">0</span>
         <span class="unlockSpacer"></span>
       </div>
     </div>
@@ -406,6 +464,7 @@
     </div>
     <div class="entry" id="entryBox">
       <input type="text" id="inp" placeholder="輸入" autocomplete="off" enterkeyhint="done" />
+      <div class="entryNote" id="entryNote">一般寫 品項＋金額・品項－金額<br>資產存＋進總帳・資產領－進揮霍餘額</div>
       <div class="hint" id="hint"></div>
       <button type="button" class="btn-gold" id="addBtn">登記</button>
       <button type="button" class="btn-ghost" id="cancelEdit">取消修改</button>
@@ -444,6 +503,9 @@
         </div>
       </div>
       <div class="hint" id="manualHint"></div>
+    </div>
+    <div class="clearRow" id="clearRow">
+      <button type="button" class="btn-clear" id="clearBtn">一鍵清空</button>
     </div>
   </section>
 
@@ -490,7 +552,7 @@
 <div class="lock" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
   <div class="lockBox">
     <div class="lockTitle" id="lockTitle">輸入密碼</div>
-    <div class="lockDesc" id="lockDesc">輸入密碼才顯示初始資產、現有資產、累積與債務內容（含名字）</div>
+    <div class="lockDesc" id="lockDesc">輸入密碼才顯示總帳、本週現金帳與債務內容（含名字）</div>
     <input type="password" id="lockPw" placeholder="密碼" autocomplete="off" enterkeyhint="done" />
     <input type="password" id="lockPw2" placeholder="再輸入一次" autocomplete="off" enterkeyhint="done" style="display:none" />
     <div class="lockHint" id="lockHint"></div>
@@ -528,6 +590,17 @@
     <div class="lockBtns">
       <button type="button" class="lockCancel" id="renameCancel">取消</button>
       <button type="button" class="lockOk" id="renameOk">確定</button>
+    </div>
+  </div>
+</div>
+
+<div class="lock" id="clearOverlay" role="dialog" aria-modal="true" aria-labelledby="clearTitle">
+  <div class="lockBox">
+    <div class="lockTitle" id="clearTitle">確定嗎？</div>
+    <div class="lockDesc">開銷與收入的紀錄會全部清掉，總帳保留；債務與倒數提醒不動。</div>
+    <div class="lockBtns">
+      <button type="button" class="lockCancel" id="clearCancel">取消</button>
+      <button type="button" class="lockOk" id="clearOk">確定清空</button>
     </div>
   </div>
 </div>
@@ -575,13 +648,36 @@
   var now = new Date();
   var viewY = now.getFullYear(), viewM = now.getMonth();
 
+  /* 錢分兩池：一般 + 進揮霍餘額、一般 - 從揮霍餘額花掉；
+     寫「存+金額」直接進總帳；寫「領-金額」是把錢從總帳
+     領進揮霍餘額，只是搬錢、不算花掉，之後寫房租-5000那種一般 -
+     才從揮霍餘額花掉。每筆存 save 旗標跟著備份走
+     （1＝存+／領-這兩種特殊筆：+ 是存入總帳、- 是領進揮霍餘額；
+     0＝一般 + -）。
+     舊的 + 筆沒旗標就照文字認（文字是「存」或「存 …」當總帳增加），
+     認完補上旗標，之後改成一般 + 也不會被文字誤認回去；
+     舊的 - 筆沒旗標一律當一般花掉，不因文字有「領」就改舊帳，
+     領-只認新打進來的旗標 */
+  function isSaveEntry(e){
+    if(!e || !(e.amt > 0)) return false;
+    if(e.save !== undefined) return !!e.save;
+    return /^存(\s|$)/.test(String(e.text || "").trim());
+  }
+  function isWithdrawEntry(e){
+    return !!e && e.amt < 0 && !!e.save;
+  }
+  function normalizeEntry(e){
+    if(e.dir !== "debt" && e.save === undefined)
+      e.save = isSaveEntry(e) ? 1 : 0;
+    return e;
+  }
   function load(){
     try{
       var raw = localStorage.getItem(KEY);
       var arr = raw ? JSON.parse(raw) : [];
       return Array.isArray(arr) ? arr.filter(function(e){
         return e && DIRS[e.dir] && typeof e.amt === "number" && /^\d{4}-\d{2}-\d{2}$/.test(e.date);
-      }) : [];
+      }).map(normalizeEntry) : [];
     }catch(e){ return []; }
   }
   var entries = load();
@@ -848,18 +944,42 @@
       return list;
     }catch(e){ return []; }
   })();
-  /* 收入三個數字分工：
-     初始資產＝自己輸入的起點，固定不動，進出再多也不變、跨月也不結轉；
-     現有資產＝現在身上的錢，隨著累積變動，兩邊永遠同一個數字，累積格留著；
-     每月正負另外跳一行＝那個月進帳－儲值。
-     例初始資產填 5,000 固定，12月儲值 -1,000 → 現有／累積 4,000、12月正負 −1,000；
-     1月淨進 +6,000 → 現有／累積 10,000、1月正負 +6,000；
-     2月淨出 -5,000 → 現有／累積 5,000、2月正負 −5,000。初始資產三個月都是 5,000。
-     存的 currentAssets 就是初始資產（起點），assetsMonth 是它所屬月份，
-     只存 localStorage；現有／累積＝初始資產＋它所屬月份起的進帳－儲值，
-     沒填初始資產就照進帳－儲值算現有。
-     改填初始資產只換起點、所屬月份不改，現有跟著差額一起變；
-     清空按確定就清掉起點（月份記當月、從這個月重新算），現有跟著重算。 */
+  /* 收入邏輯（定版，兩池＋隔週掃回）：
+     錢分兩池：總帳是袋子、本週現金帳是身上現金（＝揮霍餘額），
+     兩邊分開看、不加在一起（例總帳 9,100、本週現金帳 1,600，
+     不是加起來的 10,700）。
+     總帳池：自己手動修正填多少就是多少；課金儲值與領-從這裡搬出去、
+     只有寫「存+金額」的進帳直接加進來，
+     一般 +／一般 - 不進這一池（一般 - 從本週現金帳花掉）。
+     本週現金帳只算本週（週一到週日）的進出：本週課金搬入＋本週領-搬入
+     ＋本週一般 + 進帳－本週花掉。隔週（新的一週週一）上週現金帳餘額
+     自動掃回總帳袋子、本週現金帳重新從 0 起，不另外產生明細筆，
+     總帳數字直接加上掃回的餘額（上週花超變負數，掃回就是總帳扣掉那個負數）。
+     日常開銷頁上面三格也照本週：本週總課金／本週揮霍／剩下的揮霍額度，
+     第3格與今日揮霍額度、本週現金帳同一個數字；下面兩小格本月總課金／本月揮霍只看數字、不聯動。
+     例袋子 10,000、本週課金 1,000、資產存+300、資產領-200、星城+500、花掉 100 →
+     總帳 9,100、本週現金帳 1,600（1,000＋200＋500－100）；
+     下週一掃回：總帳 10,700、本週現金帳 0，開銷頁三格與今日揮霍額度都歸 0；
+     下週再課金 2,000、花掉 500 → 總帳 8,700、本週現金帳 1,500；
+     再下週掃回 → 總帳 10,200、本週現金帳 0。總額只因進帳／花掉變，掃回不增不減。
+     下面三格本週（週一到週日重新算）：本週進帳（含一般 + 與存+）／
+     本週課金（不用填、自動跟日常歡迎課金儲值本週加總跳）／本週花掉；
+     本週正負＝本週進帳－本週花掉，課金只是搬池、不算花掉、不進正負，
+     不能跟開銷加起來重複算。課金額度上限那行已拿掉，不顯示超支／還剩額度。
+     正負下面本週存+（存+加總）、本週領-（領-加總）只是額外統計，
+     本週有寫到才顯示那一行、沒寫就不顯示，兩行各自判斷；
+     星城累計（開銷有寫星城的全部加總）從第一筆起一直累計、
+     旁邊小字註記第一筆日期，直到一鍵清空才歸零消失，
+     沒寫過星城畫面完全不出現星城那行：
+     存+照樣算進本週進帳與總帳；領-只是總帳扣、揮霍餘額加的
+     搬錢，不算花掉、不算本週正負，註記列只是列出來看這週領了多少，
+     之後寫房租-5000從餘額花掉才算進正負；星城照樣算進本週現金帳、隔週掃回總帳。
+     例本週內領-5,000後房租-5,000：總帳少 5,000、揮霍餘額先加 5,000
+     再扣 5,000 回到原樣、本週現金帳（揮霍餘額）回到原樣、本週正負 −5,000。
+     存的 currentAssets 是起點錨（assetsMonth 所屬月份起算，舊資料不重複計），
+     不是畫面上的總帳池：池照兩池總額推回來（見 assetsPool），
+     手動修正填池的數字時反推起點錨存回去（見 confirmAssets）；
+     清空按確定就清掉起點（月份記當月、從這個月重新算），總帳跟著重算。 */
   var ASSETS_KEY = "sin03-current-assets-v1";
   var ASSETS_MONTH_KEY = "sin03-current-assets-month-v1";
   function currentMonthKey(){
@@ -889,7 +1009,7 @@
       var m = localStorage.getItem(ASSETS_MONTH_KEY);
       if(/^\d{4}-\d{2}$/.test(m || "")) return m;
     }catch(e){}
-    /* 舊版沒記月份：從最早一筆進帳／儲值的月份算起，累積跟舊版一樣，
+    /* 舊版沒記月份：從最早一筆進帳／花掉／課金的月份算起，
        現有就含之前月份的進出；沒任何紀錄就算當月 */
     return earliestFlowMonth() || currentMonthKey();
   })();
@@ -900,16 +1020,19 @@
       localStorage.setItem(ASSETS_MONTH_KEY, assetsMonth);
     }catch(e){}
   }
-  /* 隱私遮罩：初始資產、現有資產、累積與債務內容（含名字）（目前欠他／目前欠我小行、欠他總額／
+  /* 課金額度上限那行已拿掉，畫面不顯示超支／還剩額度，也不放上限設定；
+     舊版存過的上限設定直接清掉不用 */
+  try{ localStorage.removeItem("sin03-weekly-topup-limit-v1"); }catch(e){}
+  /* 隱私遮罩：總帳、本週現金帳與債務內容（含名字）（目前欠他／目前欠我小行、欠他總額／
      欠我格、名單每人名字與金額、還款／收回按鈕字、點開明細名字與金額、統計頁債務數字）平常都顯示亂碼，
      名字也一起遮；同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
      總明細不鎖、直接顯示（資產不會出現在明細裡）；債務明細原文整句也遮（名字在裡面）。
-     本月正負不遮（本月進帳／本月儲值兩格本來就不遮，正負只是兩格相減）。
+     本週三格與本週正負／本週存+／本週領-／星城累計不遮；揮霍餘額在開銷頁第3、4格顯示、不遮。
      密碼第一次點遮罩或解鎖按鈕時自己設定（輸入兩次確認），只存雜湊不存明碼、沒有寫死密碼；
      解鎖狀態只記在這次開啟的記憶體，換頁就鎖：切到別的帳本或別的分頁
      （明細／統計／備份）就自動上鎖，重新整理也鎖。
-     改初始資產、債務還款／收回／新增／刪改也要先解鎖。
-     統計頁累積欄一起遮，本月進帳／本月儲值不遮。 */
+     改總帳、債務還款／收回／新增／刪改也要先解鎖。
+     統計頁本週現金帳欄一起遮，每週收支與每月進帳／花掉不遮。 */
   var PASS_KEY = "sin03-asset-pass-v1";
   var MASK = "＊＊＊＊＊";
   var assetsUnlocked = false;
@@ -952,8 +1075,8 @@
     var setting = !savedPass();
     $("lockTitle").textContent = setting ? "設定密碼" : "輸入密碼";
     $("lockDesc").textContent = setting
-      ? "第一次先自己設定密碼，之後輸入密碼才顯示初始資產、現有資產、累積與債務內容（含名字），請記好密碼"
-      : "輸入密碼才顯示初始資產、現有資產、累積與債務內容（含名字）";
+      ? "第一次先自己設定密碼，之後輸入密碼才顯示總帳、本週現金帳與債務內容（含名字），請記好密碼"
+      : "輸入密碼才顯示總帳、本週現金帳與債務內容（含名字）";
     $("lockPw").value = "";
     $("lockPw2").value = "";
     $("lockPw2").style.display = setting ? "" : "none";
@@ -993,22 +1116,52 @@
     var show = dir === "work";
     $("assetsRow").style.display = show ? "flex" : "none";
     $("nowAssetsRow").style.display = show ? "flex" : "none";
-    $("monthNetRow").style.display = show ? "flex" : "none";
-    /* 每月正負另外跳一行：這個月進帳－儲值，進出多少就跳多少，不遮
-       （本月進帳／本月儲值兩格本來就不遮）。
-       例12月儲值 -1,000 → 12月正負 −1,000，現有資產 5,000 變 4,000；
-       1月淨進 +6,000 → 1月正負 +6,000，現有資產變 10,000 */
-    var cur = currentMonthKey();
-    var net = flowBetween(cur, nextMonthKey(cur)).net;
-    $("monthNetLab").textContent = (+cur.slice(5,7)) + "月正負";
-    var netVal = $("monthNetAmt");
-    netVal.textContent = signed(net);
-    netVal.className = "aval" + (net < 0 ? " minus" : "");
+    $("weekNetRow").style.display = show ? "flex" : "none";
+    /* 本週存+／本週領-是註記：本週有寫到才顯示那一行，沒寫就不顯示，
+       兩行各自判斷（有存+沒領-只顯示存+那行，反之亦然）。
+       星城累計也是註記，但不照週算：開銷寫下第一筆星城就出現，
+       旁邊小字註記第一筆日期，之後每一筆都累計上去、不跨週歸零，
+       一直到一鍵清空把紀錄清掉才消失；沒寫過星城畫面完全不出現那行 */
+    $("weekSaveRow").style.display = "none";
+    $("weekWithdrawRow").style.display = "none";
+    $("weekStarRow").style.display = "none";
+    if(show){
+      /* 本週（週一到週日）重新算：正負＝進帳－花掉，課金只是搬池、不算花掉。
+         課金額度上限那行已拿掉，不顯示超支／還剩額度；本週課金格照舊
+         自動跟儲值跳。例進帳 8,000、課金 6,000、花掉 2,795 → 本週正負 +5,205。
+         正負下面三行只是額外統計：本週存+＝本週存+加總（照樣算進本週進帳
+         與總帳）、本週領-＝本週領-加總（只是搬進揮霍餘額的註記，
+         不算花掉、不算正負），有寫到才顯示那一行，沒寫就不顯示；
+         星城累計＝開銷有寫星城的全部加總（照樣算進總帳），不另外扣、
+         不重複算，從第一筆起一直累計、旁邊小字註記第一筆日期，
+         直到一鍵清空才歸零消失 */
+      var wf = weeklyFlow();
+      var starCum = starCumulative();
+      $("weekSaveRow").style.display = wf.hasSave ? "flex" : "none";
+      $("weekWithdrawRow").style.display = wf.hasWithdraw ? "flex" : "none";
+      $("weekStarRow").style.display = starCum.has ? "flex" : "none";
+      var netVal = $("weekNetAmt");
+      netVal.textContent = signed(wf.net);
+      netVal.className = "aval" + (wf.net < 0 ? " minus" : "");
+      var saveVal = $("weekSaveAmt");
+      saveVal.textContent = signed(wf.saveInc);
+      saveVal.className = "aval";
+      var withdrawVal = $("weekWithdrawAmt");
+      withdrawVal.textContent = wf.withdraw === 0 ? "0" : signed(wf.withdraw);
+      withdrawVal.className = "aval" + (wf.withdraw < 0 ? " minus" : "");
+      var starVal = $("weekStarAmt");
+      starVal.textContent = starCum.total === 0 ? "0" : signed(starCum.total);
+      starVal.className = "aval" + (starCum.total < 0 ? " minus" : "");
+      $("weekStarDate").textContent = starCum.first
+        ? starCum.first.replace(/-/g, "/") + "起" : "";
+      /* 本週現金帳那行顯示身上的現金（只算本週進出），
+         跟開銷頁第3格與「今日揮霍額度」同一個數字；上週餘額已掃回總帳、不在這行 */
+    }
     var inp = $("assetsAmt"), btn = $("assetsConfirm");
     var nowVal = $("nowAssetsAmt"), nowBtn = $("nowAssetsBtn"), spacer = $("nowAssetsSpacer");
     if(!assetsUnlocked){
-      /* 遮住時初始資產欄位唯讀顯示亂碼、按鈕變解鎖，現有資產也亂碼，
-         點欄位、按鈕或現有資產亂碼都跳密碼；第二行留空位對齊金額 */
+      /* 遮住時總帳欄位唯讀顯示亂碼、按鈕變解鎖，本週現金帳也亂碼，
+         點欄位、按鈕或本週現金帳亂碼都跳密碼；第二行留空位對齊金額 */
       inp.value = MASK;
       inp.readOnly = true;
       inp.className = "masked";
@@ -1023,12 +1176,12 @@
     inp.readOnly = false;
     inp.className = "";
     if(btn.textContent === "解鎖") btn.textContent = "確定";
-    /* 初始資產欄位顯示自己填的起點，固定不動，不跟進出變；
-       還沒填過留空讓他自己填 */
+    /* 總帳欄位顯示這一池現在多少：課金／領-搬出去就變少、存+加進來就變多，
+       一般 + 跟花掉不動這一池；還沒填過留空讓他自己填 */
     if(document.activeElement !== inp)
-      inp.value = currentAssets === null ? "" : plain(currentAssets);
-    /* 現有資產＝現在身上的錢，隨著累積變動，兩邊同一個數字 */
-    var nowMoney = cumulativeNow();
+      inp.value = currentAssets === null ? "" : plain(assetsPool());
+    /* 本週現金帳只算身上的現金（本週進出），總帳那池不算進去 */
+    var nowMoney = walletBalance();
     nowVal.textContent = plain(nowMoney);
     nowVal.className = "aval" + (nowMoney < 0 ? " minus" : "");
     nowVal.title = "點一下遮起來";
@@ -1070,17 +1223,21 @@
       saveAssets(); inp.blur(); renderAll(); return;
     }
     if(!/^[+-]?\d+(\.\d+)?$/.test(raw)){ inp.focus(); inp.select(); return; }
-    /* 填的是初始資產（起點），固定不動：存的就是打的金額，所屬月份不改，
-       之後進出只動現有資產、累積與每月正負，不動這一格。
-       例12月初始資產填 5,000、儲值 -1,000 → 初始資產還是 5,000，
-       現有資產與累積變 4,000、12月正負 −1,000；
-       1月淨進 +6,000 → 初始資產還是 5,000，現有變 10,000、1月正負 +6,000。
-       同一個金額再按一次確定，現有不會變 */
+    /* 填的是總帳池現在多少，手動修正：打多少這一池就變多少，
+       揮霍餘額不動，本週現金帳（＝揮霍餘額，身上的現金）也不跟著變。
+       存的 currentAssets 是起點錨，要反推：兩池總額＝起點錨＋所屬月份起
+       進帳－花掉，總帳池＝兩池總額－揮霍餘額，
+       所以起點錨＝打的金額＋揮霍餘額－（進帳－花掉）。所屬月份不改。
+       例總帳填 30,000 後本週課金 6,000、一般 +8,000、花掉 2,795 →
+       總帳自動變 24,000、揮霍餘額與本週現金帳都 11,205；
+       同一個池金額再按一次確定，兩池都不會變。
+       隔週掃回只是現金搬回總帳，起點錨不用改、總帳自動加上掃回的餘額 */
     if(assetsMonth > currentMonthKey()) assetsMonth = currentMonthKey();
-    currentAssets = parseFloat(raw);
+    currentAssets = parseFloat(raw) + walletBalance()
+      - flowBetween(assetsMonth, nextMonthKey(currentMonthKey())).net;
     saveAssets();
     inp.blur();
-    renderAll(); /* 初始資產改了，現有資產與累積即時重算，不用切頁或重開 */
+    renderAll(); /* 總帳改了即時重畫，不用切頁或重開 */
     var btn = $("assetsConfirm");
     btn.textContent = "已存";
     setTimeout(function(){ btn.textContent = assetsUnlocked ? "確定" : "解鎖"; }, 1200);
@@ -1097,32 +1254,151 @@
     });
     return sum;
   }
-  /* 收入進出淨額：進帳－儲值（舊收入自己打的 - 也算儲值出去），
-     fromKey 含、toKey 不含，月份字串直接比大小 */
-  function flowBetween(fromKey, toKey){
-    var net = 0, has = false;
-    bookEntries("work").forEach(function(e){
-      var k = e.date.slice(0,7);
-      if(k >= fromKey && k < toKey){ net += e.amt; has = true; }
+  /* 收入進出分三種、不重複算：進帳（日常打的 +／收入打的 +，一般 + 與存+都算進帳）、
+     花掉（日常打的一般 -／收入舊筆打的一般 -，實際出去的錢）、
+     搬池（課金儲值與領-，只是把錢從總帳搬進揮霍餘額、不算花掉）。
+     正負一律＝進帳－花掉，搬池不進正負；進出哪一池看旗標（見 walletBalance）：
+     存+進總帳，領-總帳扣、揮霍餘額加，一般 +／一般 - 動揮霍餘額。
+     另三個只是額外統計、不另外扣也不重複算：saveInc＝存+加總（已含在進帳裡）、
+     withdraw＝領-加總（負數，註記用，不含在花掉與正負裡）、
+     star＝開銷有寫星城的加總（照樣算進總帳，註記用）。 */
+  function flowWhere(match){
+    var inc = 0, spent = 0, topup = 0, saveInc = 0, withdraw = 0, star = 0, has = false;
+    /* hasSave／hasWithdraw／hasStar：這段期間有沒有寫到存+／領-／星城，
+       收入頁註記列有寫到才顯示那一行，沒寫就不顯示 */
+    var hasSave = false, hasWithdraw = false, hasStar = false;
+    entries.forEach(function(e){
+      if(e.dir === "debt" || !match(e.date)) return;
+      has = true;
+      /* 星城只認開銷頁寫的：文字有星城兩字就統計進註記，總帳照常算 */
+      if(e.dir === "daily" && String(e.text || "").indexOf("星城") !== -1){
+        star += e.amt; hasStar = true;
+      }
+      if(e.amt > 0){
+        inc += e.amt;
+        if(isSaveEntry(e)){ saveInc += e.amt; hasSave = true; }
+      }
+      else if(e.amt < 0){
+        /* 領-只是把錢從總帳搬進揮霍餘額，不算花掉、不進正負；
+           之後寫房租-5000那種一般 - 才從揮霍餘額花掉、算進正負 */
+        if(isWithdrawEntry(e)){ withdraw += e.amt; hasWithdraw = true; }
+        else spent += -e.amt;
+      }
     });
     dailyPuts.forEach(function(p){
-      var k = p.date.slice(0,7);
-      if(k >= fromKey && k < toKey){ net -= p.amt; has = true; }
+      if(!match(p.date)) return;
+      has = true;
+      topup += p.amt;
     });
-    return { net:net, has:has };
+    return { inc:inc, spent:spent, topup:topup, net:inc - spent,
+             saveInc:saveInc, withdraw:withdraw, star:star, has:has,
+             hasSave:hasSave, hasWithdraw:hasWithdraw, hasStar:hasStar };
+  }
+  /* 月份區間：fromKey 含、toKey 不含，月份字串直接比大小 */
+  function flowBetween(fromKey, toKey){
+    return flowWhere(function(date){
+      var k = date.slice(0,7);
+      return k >= fromKey && k < toKey;
+    });
+  }
+  function dateStrOf(d){
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  /* 週一到週日一週：回傳那週週一的日期（本地時間） */
+  function mondayOf(d){
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x;
+  }
+  function addDays(d, n){
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  /* 本週三格的來源：週一到週日重新算，跨週自動歸零重來 */
+  function weeklyFlow(){
+    var mon = mondayOf(new Date()), sun = addDays(mon, 6);
+    var a = dateStrOf(mon), b = dateStrOf(sun);
+    return flowWhere(function(date){ return date >= a && date <= b; });
+  }
+  /* 開銷頁下面兩小格的本月數字：只看數字、不聯動，
+     不進本週現金帳／今日揮霍額度、也不影響隔週掃回總帳 */
+  function monthlyFlow(){
+    var k = currentMonthKey();
+    return flowWhere(function(date){ return date.slice(0,7) === k; });
+  }
+  /* 星城累計：開銷有寫「星城」兩字的全部加總，不照週／月歸零。
+     第一筆寫下就開始累計、註記第一筆日期（最早那筆的日期），
+     後續每一筆都加上去，直到一鍵清空把開銷紀錄清掉才消失歸零；
+     清空後再寫星城，就從新的一筆重新累計、日期換新的。
+     只是額外註記，照樣算進總帳、不另外扣。沒寫過就不顯示那行。 */
+  function starCumulative(){
+    var total = 0, first = null;
+    entries.forEach(function(e){
+      if(e.dir !== "daily" || String(e.text || "").indexOf("星城") === -1) return;
+      total += e.amt;
+      if(!first || e.date < first) first = e.date;
+    });
+    return { total:total, first:first, has:first !== null };
+  }
+  /* 本週現金帳（揮霍餘額）只算本週（週一到週日）的進出：
+     本週課金儲值＋本週領-搬入＋本週一般 + 進帳－本週一般花掉；
+     存+不進這一池（直接進總帳）。上週以前的餘額不在這裡，
+     已經掃回總帳（見 assetsPool：總帳＝兩池總額－本週現金帳，
+     跨週現金歸 0、差額自然留在總帳，不用另外結算或產生明細）。
+     這一池就是身上的現金：收入頁本週現金帳、日常頁第3格剩下的揮霍額度
+     與今日揮霍額度都是這個數字，總帳不算進去。
+     例本週課金 1,000、領-200、星城+500、花掉 100 → 本週現金帳 1,600；
+     下週一還沒任何進出 → 0，上週的 1,600 已在總帳裡。
+     給 uptoKey（月份）是統計頁每月那欄：當月（或未來月份）回本週現金帳，
+     跟上面那行一致；過去月份回那個月月底當下那週的現金
+     （月底那週週一到月底的進出，跨月那週不把下個月那幾天算進上個月）。 */
+  function cashWhere(match){
+    var bal = 0;
+    dailyPuts.forEach(function(p){ if(match(p.date)) bal += p.amt; });
+    entries.forEach(function(e){
+      if(e.dir === "debt" || !match(e.date)) return;
+      if(e.amt > 0){ if(!isSaveEntry(e)) bal += e.amt; }
+      /* 一般花掉是負數，直接扣這一池；領-是從總帳領進來這一池，加回來 */
+      else bal += isWithdrawEntry(e) ? -e.amt : e.amt;
+    });
+    return bal;
+  }
+  function walletBalance(uptoKey){
+    if(uptoKey && uptoKey < currentMonthKey()){
+      var y = +uptoKey.slice(0,4), m = +uptoKey.slice(5,7);
+      var last = new Date(y, m, 0); /* 那個月最後一天 */
+      var a = dateStrOf(mondayOf(last)), b = dateStrOf(last);
+      return cashWhere(function(date){ return date >= a && date <= b; });
+    }
+    var mon = mondayOf(new Date());
+    var a2 = dateStrOf(mon), b2 = dateStrOf(addDays(mon, 6));
+    return cashWhere(function(date){ return date >= a2 && date <= b2; });
   }
   function nextMonthKey(k){
     var y = +k.slice(0,4), m = +k.slice(5,7);
     return m === 12 ? (y+1) + "-01" : y + "-" + pad(m+1);
   }
-  /* 不跨月結轉：初始資產是固定起點，跨月也不折進去、不變；
-     現有資產與累積＝初始資產＋它所屬月份起的進帳－儲值，
-     每個月正負另外跳一行（見 renderAssets）。
-     例初始資產 5,000 固定，12月 -1,000 現有 4,000，
-     1月 +6,000 現有 10,000，2月 -5,000 現有 5,000 */
+  /* 兩池總額（內部推算總帳池用，不是畫面上的本週現金帳）
+     ＝起點錨＋全部進帳（一般 + 與存+）－全部實際花掉
+     （起點錨所屬月份起算，之前的舊資料已含在起點裡不重複計），
+     課金與領-搬池不扣（錢還在自己兩池裡）。例起點 30,000、本週進帳 8,000、
+     課金 6,000、花掉 2,795 → 兩池總額 35,205、總帳 24,000、
+     本週現金帳 11,205；下週掃回 → 總帳 35,205、本週現金帳 0，總額不變 */
   function cumulativeNow(){
     return (currentAssets || 0)
       + flowBetween(assetsMonth, nextMonthKey(currentMonthKey())).net;
+  }
+  /* 總帳池＝兩池總額－本週現金帳。隔週掃回就靠這條：新的一週本週現金帳
+     只剩本週進出（還沒進出就是 0），上週餘額自然全留在總帳裡，
+     不用另外結算、也不產生明細筆；總額不因掃回增減。
+     一般 + 跟花掉只動本週現金帳、不直接動這一池（隔週掃回才進總帳）；
+     課金／領-本週搬出、存+直接加進。這一池不是身上的現金，不算進本週現金帳。
+     例總帳填 30,000、本週課金 6,000、一般 +8,000、花掉 2,795 →
+     兩池總額 35,205－本週現金帳 11,205＝總帳 24,000；
+     寫存+8,000 → 35,205－3,205＝總帳 32,000；下週掃回總帳變 35,205、現金 0 */
+  function assetsPool(){
+    return cumulativeNow() - walletBalance();
   }
 
   function $(id){ return document.getElementById(id); }
@@ -1133,7 +1409,7 @@
     return a.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
   function signed(n){ return (n < 0 ? "−" : "+") + fmt(n); }
-  /* 累積是目前身家（存量不是進出），正數不加 +，如 8,600；負數才顯示 − */
+  /* 本週現金帳是身上的現金（揮霍餘額，存量不是進出），正數不加 +，如 1,600；負數才顯示 − */
   function plain(n){ return (n < 0 ? "−" : "") + fmt(n); }
   function pad(n){ return (n < 10 ? "0" : "") + n; }
   function todayStr(){
@@ -1144,11 +1420,12 @@
   function inMonth(e,y,m){ return e.date.slice(0,7) === monthKey(y,m); }
   function ofDir(d){ return entries.filter(function(e){ return e.dir === d; }); }
   /* 每一本帳算哪些筆：日常開銷打的 +（如發票+200）同一筆自動歸入收入進帳，
-     收入本包含收入自己的筆＋日常的 + 筆；日常本照常顯示那筆 +，但上面格子不算它。
-     同一筆資料只存一份，刪改兩邊同步、不重複計算。日常打 - 只在日常，收入自己打 + - 只在收入。 */
+     日常打的領-也歸收入那邊算（總帳扣、揮霍餘額加的搬錢）；收入本包含收入自己的筆＋
+     日常的 + 筆與領-筆；日常本照常顯示那筆 +，但上面格子不算它。
+     同一筆資料只存一份，刪改兩邊同步、不重複計算。日常打一般 - 只在日常，收入自己打 + - 只在收入。 */
   function bookEntries(d){
     if(d === "work") return entries.filter(function(e){
-      return e.dir === "work" || (e.dir === "daily" && e.amt > 0);
+      return e.dir === "work" || (e.dir === "daily" && (e.amt > 0 || isWithdrawEntry(e)));
     });
     return ofDir(d);
   }
@@ -1158,40 +1435,43 @@
       /* 日常本的 + 明細不算進日常總額（上面只看每日開銷儲值放多少）；
          同一筆在收入本算進帳，所以看的是算哪一本、不是這筆存在哪一本 */
       if(e.amt >= 0){ if(forDir !== "daily") inc += e.amt; }
-      else exp += -e.amt;
+      /* 領-只是搬進揮霍餘額、不算日常揮霍也不算花掉；
+         之後一般 -（如房租-5000）才算揮霍與本週正負 */
+      else if(!isWithdrawEntry(e)) exp += -e.amt;
     });
     return { inc:inc, exp:exp, bal:inc - exp };
   }
 
   /* 明細只有一份「總明細」，放在收入那邊看：收入記帳頁下方最近幾筆
      與底下明細頁顯示同一份，日常開銷記帳頁下方不放，全部照時間混排——
-     進帳 +（日常打的 +）、儲值 -（每日開銷儲值）、支出 -（日常打的 -），
+     進帳 +（日常打的 +，標明進揮霍餘額或總帳增加）、課金儲值與領-標示搬入揮霍餘額（不計正負）、花掉 -（日常打的一般 -），
      舊收入自己打的筆也一併在總明細裡。債務維持債務自己的明細。
-     儲值筆沒有修改鈕、只有刪除鈕，打錯刪掉那筆，上面格子同步扣回。 */
-  function putEntries(sign){
+     課金儲值筆沒有修改鈕、只有刪除鈕，打錯刪掉那筆，上面格子同步扣回。 */
+  function putEntries(){
     return dailyPuts.map(function(p){
-      return { id:p.id, dir:"daily", amt:sign * p.amt,
-               text:"每日開銷儲值", date:p.date, isPut:true };
+      return { id:p.id, dir:"daily", amt:p.amt,
+               text:"課金儲值・進揮霍餘額", date:p.date, isPut:true };
     });
   }
   function displayEntries(d){
     if(d === "debt") return ofDir("debt");
     return entries.filter(function(e){ return e.dir !== "debt"; })
-                  .concat(putEntries(-1));
+                  .concat(putEntries());
   }
   function sortDesc(list){
     return list.slice().sort(function(a,b){
       if(a.date !== b.date) return a.date < b.date ? 1 : -1;
-      /* 同一天儲值排在支出下面（先儲值、後花費），儲值筆之間新的在上 */
+      /* 同一天課金儲值排在花掉下面（先搬入額度、後花費），儲值筆之間新的在上 */
       if(!!a.isPut !== !!b.isPut) return a.isPut ? 1 : -1;
       return b.id - a.id;
     });
   }
-  /* 總明細的合計就是顯示出來的每一筆直接加起來（進帳 +、儲值 -、支出 -）；
-     上面格子的算法不變，日常格子仍只看儲值、收入格子仍是進帳／儲值／累積。 */
+  /* 總明細的合計只加進帳 + 與花掉 -；課金儲值與領-是搬池、不計正負，
+     不然同一筆錢搬入又花掉會重複算。上面格子同理：本週正負＝進帳－花掉。 */
   function displaySum(list, forDir){
     var bal = 0;
-    list.forEach(function(e){ bal += e.amt; });
+    /* 課金儲值與領-都是搬池、不計正負，不然領進餘額又花掉會重複算 */
+    list.forEach(function(e){ if(!e.isPut && !isWithdrawEntry(e)) bal += e.amt; });
     return bal;
   }
 
@@ -1203,7 +1483,7 @@
      「還欠」是還沒還完、仍欠著，照欠算。金額抓文字裡最後一個數字（逗號可、9萬也認）。
      名字＝原文扣掉金額與欠／還等字剩下的部分，名單照名字彙總；沒打名字就歸「未命名」。
      沒欠也沒還就提示打法，不登記。 */
-  var DEBT_HINT = "要有「欠」或「還」：我欠A 90000／B欠我 30000／還A 10000／B還我 5000";
+  var DEBT_HINT = "要有「欠」或「還」：我欠A 90000／B欠我 30000／還A 10000／B還我 3000";
   function debtAmountValue(tok){
     var t = tok.replace(/[\s,]/g, "").replace(/万/g, "萬");
     var m = t.match(/^([\d.]+)萬([\d.]*)(千|百)?$/);
@@ -1517,24 +1797,35 @@
     scrollToPerson(key); /* 名單很長也直接捲到剛登記的人 */
   }
 
-  /* ---------- 解析輸入：看 + - ---------- */
+  /* ---------- 解析輸入：看 + -，資產存+進總帳、資產領-領進揮霍餘額、一般 + - 動揮霍餘額 ---------- */
   function parse(raw){
-    var s = String(raw || "").trim().replace(/＋/g,"+").replace(/－|—|–/g,"-");
+    var s = String(raw || "").trim()
+      .replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 65248); })
+      .replace(/＋/g,"+").replace(/－|—|–/g,"-");
     if(!s) return { err:"請輸入明細" };
     var signMatch = s.match(/[+\-]/);
     if(!signMatch) return { err: dir === "daily"
-      ? "要打 ＋ 或 －，＋ 自動歸入收入進帳"
+      ? "一般寫 品項＋金額／品項－金額，資產存＋進總帳、資產領－從總帳領進揮霍餘額"
       : dir === "work"
-      ? "要打 ＋ 或 －，＋ 是進帳、－ 是儲值"
+      ? "一般寫 品項＋金額／品項－金額，資產存＋進總帳、資產領－從總帳領進揮霍餘額"
       : DEBT_HINT };
     var sign = signMatch[0] === "-" ? -1 : 1;
     var numMatch = s.match(/\d[\d,]*(\.\d+)?/);
     if(!numMatch) return { err:"還沒打金額" };
     var amt = parseFloat(numMatch[0].replace(/,/g,""));
     if(!amt) return { err:"金額不能是 0" };
-    var text = s.replace(/[+\-]/," ").replace(numMatch[0]," ")
+    /* 只有「資產存／存」緊貼著 +（資產存+8000、存+8000、薪水資產存+8000）才算總帳增加；
+       存款利息+200、存錢筒+200 這種存後面不是 +，照一般 + 進揮霍餘額。
+       資產領-同理：只有「資產領／剪」緊貼著 -（資產領-8000、剪-8000、房租資產領-8000）
+       才算從總帳領進揮霍餘額；舊打法領-也照樣認，不用改習慣；
+       領錢-200、剪頭髮-500 這種後面不是 -，照一般 - 從揮霍餘額花掉 */
+    var save = sign > 0 && /存\s*\+/.test(s);
+    var withdraw = sign < 0 && /(?:資產領|剪|領)\s*-/.test(s);
+    var src = save ? s.replace(/(?:資產)?存\s*(?=\+)/, "")
+            : withdraw ? s.replace(/(?:資產領|剪|領)\s*(?=-)/, "") : s;
+    var text = src.replace(/[+\-]/," ").replace(numMatch[0]," ")
                 .replace(/\s+/g," ").trim();
-    return { amt: sign * amt, text: text || "明細" };
+    return { amt: sign * amt, text: text || "明細", save: (save || withdraw) ? 1 : 0 };
   }
 
   /* ---------- 倒數提醒 ----------
@@ -1792,6 +2083,8 @@
   function renderCards(){
     var d = new Date(), html = "";
     $("cards").style.gridTemplateColumns = dir === "debt" ? "1fr 1fr" : "";
+    /* 本月兩小格只有開銷頁有，收入／債務不顯示 */
+    $("monthCards").style.display = "none";
     if(dir === "debt"){
       /* 上面兩格：欠他總額＝目前欠他、欠我＝目前欠我，兩邊不相扣；
          兩小行唯讀自動顯示同一組數字，名單增刪、還款／收回自動加減 */
@@ -1803,30 +2096,38 @@
         : card("欠款總額", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
         + card("未收回", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"');
     }else if(dir === "daily"){
-      var m2 = sums(ofDir("daily").filter(function(e){ return inMonth(e, d.getFullYear(), d.getMonth()); }), "daily");
-      /* 本月總課金＝本月每天按確定儲值的總和，明細 + 不算；
-         本月揮霍＝本月支出，剩下的揮霍額度＝總課金－揮霍，算法不變只改名 */
-      var putTotal = putsInMonth(d.getFullYear(), d.getMonth());
-      var bal2 = putTotal - m2.exp;
-      html = card("本月總課金", "+" + fmt(putTotal), "plus")
-           + card("本月揮霍", "−" + fmt(m2.exp), "minus")
+      /* 上面三格照本週（週一到週日）重新算：
+         本週總課金＝本週儲值總和（明細 + 不算）、本週揮霍＝本週一般支出
+         （領-不算揮霍，只是搬進現金帳）。第3格剩下的揮霍額度跟著今日揮霍額度走，
+         兩個同一個數字＝本週現金帳（本週課金＋領-＋一般 + －本週花掉），
+         不是第1格減第2格；隔週上週餘額掃回總帳、三格重新從 0 算。
+         例本週課金 1,000、星城+500、領-200、花掉 100 →
+         第1格 +1,000、第2格 −100、第3格與今日揮霍額度都 1,600；
+         下週一三格 0／0／0，1,600 在總帳裡。
+         三格下面再多兩格很小的本月總課金／本月揮霍，只是看本月數字，
+         不聯動本週現金帳、今日揮霍額度與隔週掃回總帳 */
+      var wf2 = weeklyFlow();
+      var mf = monthlyFlow();
+      var bal2 = walletBalance();
+      html = card("本週總課金", "+" + fmt(wf2.topup), "plus")
+           + card("本週揮霍", "−" + fmt(wf2.spent), "minus")
            + card("剩下的揮霍額度", signed(bal2), bal2 < 0 ? "minus" : "plus");
+      $("monthCards").style.display = "";
+      $("monthCards").innerHTML =
+          card("本月總課金", "+" + fmt(mf.topup), "plus")
+        + card("本月揮霍", "−" + fmt(mf.spent), "minus");
     }else{
-      /* 收入：+ 是進帳（含日常打的 +）、- 是儲值出去；累積＝現有資產
-         （現在身上的錢），初始資產固定不動、每月正負在格子下面跳一行 */
-      var m = sums(bookEntries(dir).filter(function(e){ return inMonth(e, d.getFullYear(), d.getMonth()); }), dir);
-      /* 儲值＝日常每日開銷儲值（＋舊收入自己打的 -）；
-         累積＝存的起點（沒填算 0）＋它所屬月份起的進帳－儲值，
-         例初始資產 5,000 固定、儲值 -1,000 → 累積與現有資產 4,000 */
-      var putM = putsInMonth(d.getFullYear(), d.getMonth());
-      var balAll = cumulativeNow();
-      /* 累積遮罩：沒解鎖顯示亂碼（顏色中性、不洩漏正負），點一下輸入密碼；
-         解鎖後點一下再遮起來。本月進帳／本月儲值不遮 */
-      html = card("本月進帳", "+" + fmt(m.inc), "plus")
-           + card("本月儲值", "−" + fmt(m.exp + putM), "minus")
-           + (assetsUnlocked
-              ? card("累積", plain(balAll), balAll < 0 ? "minus" : "plus", ' data-unlock="1" title="點一下遮起來"')
-              : card("累積", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"'));
+      /* 收入三格本週（週一到週日）重新算：本週進帳（一般 + 與存+都算）／
+         本週課金／本週花掉。本週課金不用填，自動跟日常歡迎課金儲值本週加總跳，
+         只是從總帳搬進揮霍餘額；揮霍餘額在上面本週現金帳那行看（身上的現金），
+         本週正負在格子下面一小行，下面本週存+、本週領-、星城累計
+         三行額外統計有寫到才顯示那一行、沒寫就不顯示；
+         課金額度上限那行已拿掉，不顯示超支／還剩額度。
+         例進帳 8,000、課金 6,000、花掉 2,795 → 三格照這樣顯示，正負 +5,205 */
+      var wf = weeklyFlow();
+      html = card("本週進帳", "+" + fmt(wf.inc), "plus")
+           + card("本週課金", fmt(wf.topup), "plus")
+           + card("本週花掉", "−" + fmt(wf.spent), "minus");
     }
     $("cards").innerHTML = html;
     function card(lab, val, cls, attr){
@@ -1842,17 +2143,24 @@
        (dir === "debt" && editingDebtId === null)) ? "none" : "";
     $("inp").placeholder = dir === "daily" ? "輸入"
       : dir === "debt" ? "修改明細，例如 我欠A 90000" : "輸入明細";
+    /* 提示說明小字只在開銷頁輸入框下面，收入／債務修改時不出現 */
+    $("entryNote").style.display = dir === "daily" ? "" : "none";
     $("addBtn").textContent = (editingId !== null || editingDebtId !== null) ? "儲存修改" : dir === "daily" ? "登記" : "記一筆";
     var panel = $("dailyPanel");
     panel.style.display = dir === "daily" ? "flex" : "none";
     if(dir !== "daily") return;
     var spent = 0, t = todayStr();
     ofDir("daily").forEach(function(e){
-      if(e.date === t && e.amt < 0) spent += -e.amt;
+      if(e.amt < 0 && !isWithdrawEntry(e) && e.date === t) spent += -e.amt;
     });
-    /* 今日揮霍額度＝今天儲值累加總額－今日明細 - 總額；明細 + 不算，沒儲值過就不算 */
+    /* 今日揮霍額度就是本週現金帳，同一個數字：本週課金儲值＋領-＋一般 + －本週花掉，
+       存+不進這裡、領-加進這裡；隔週上週餘額掃回總帳、這格重新從 0 起。
+       上面第3格剩下的揮霍額度跟著這格走、顯示同一個數字，
+       第1、2格是本週總課金／本週揮霍，下面兩小格本月總課金／本月揮霍只看數字、不聯動。
+       例本週課金 1,000、星城+500、領-200、花掉 100 → 今日揮霍額度 1,600，第3格也 1,600。
+       名稱叫今日揮霍額度（揮霍系列） */
     var putToday = todayPut();
-    var left = putToday - spent;
+    var left = walletBalance();
     var lv = $("dailyLeft");
     if(left === 0){
       lv.innerHTML = "恭喜您揮霍完畢 👍<br>歡迎儲值";
@@ -1861,7 +2169,7 @@
       lv.textContent = left < 0 ? "−" + fmt(left) : fmt(left);
       lv.className = "dval" + (left < 0 ? " over" : "");
     }
-    $("dailyLab").textContent = left < 0 ? "今日超支" : "今日揮霍額度";
+    $("dailyLab").textContent = "今日揮霍額度";
     $("dailySpent").textContent = "今日已儲值 " + fmt(putToday) + "・已花 " + fmt(spent);
     /* 金額欄不自動填舊金額：打多少按確定就再儲值多少，按完清空免得誤按重複儲值 */
   }
@@ -1872,10 +2180,20 @@
       ? spacer + '<button type="button" class="iconbtn" data-del-put="' + e.id + '" aria-label="刪除儲值">✕</button>'
       : '<button type="button" class="iconbtn" data-edit="' + e.id + '" aria-label="修改">✎</button>'
       + '<button type="button" class="iconbtn" data-del="' + e.id + '" aria-label="刪除">✕</button>';
+    /* 課金儲值與領-都標示搬池、不計正負：金額不帶 + - 號、中性色。
+       每筆在日期後標明動哪一池：一般 + 進揮霍餘額、存+總帳增加、
+       領-從總帳總帳提領進揮霍餘額（之後一般 - 才從餘額花掉） */
+    var amtHtml = e.isPut
+      ? '<div class="amt move">搬入 ' + fmt(e.amt) + "</div>"
+      : isWithdrawEntry(e)
+      ? '<div class="amt move">搬入 ' + fmt(-e.amt) + "</div>"
+      : '<div class="amt ' + (e.amt < 0 ? "minus" : "plus") + '">' + signed(e.amt) + "</div>";
+    var poolTag = e.isPut ? ""
+      : e.amt > 0 ? "・" + (isSaveEntry(e) ? "總帳增加" : "進揮霍餘額")
+      : isWithdrawEntry(e) ? "・總帳提領進揮霍餘額" : "";
     return '<div class="row"><div class="tx"><div class="t">' + esc(e.text) + '</div>'
-      + '<div class="d">' + esc(e.date.replace(/-/g,"/")) + '</div></div>'
-      + '<div class="amt ' + (e.amt < 0 ? "minus" : "plus") + '">' + signed(e.amt) + "</div>"
-      + btns + "</div>";
+      + '<div class="d">' + esc(e.date.replace(/-/g,"/")) + poolTag + '</div></div>'
+      + amtHtml + btns + "</div>";
   }
 
   function rowHtmlDebt(d){
@@ -1973,17 +2291,23 @@
     }
     var r = parse($("inp").value);
     if(r.err){ showHint(r.err); $("inp").focus(); return; }
-    /* 日常開銷的 + 照記同一筆：日常明細顯示、日常上面格子不動，自動歸入收入進帳（見 bookEntries） */
+    /* 日常開銷的 + 照記同一筆：日常明細顯示、日常上面格子不動，自動歸入收入進帳（見 bookEntries）；
+       一般 + 進揮霍餘額、存+進總帳、領-領進揮霍餘額、一般 - 從揮霍餘額花掉，
+       改的時候把存+／領-改掉或加上就換池 */
     showHint("");
     if(editingId !== null){
       entries.forEach(function(e){
-        if(e.id === editingId){ e.amt = r.amt; e.text = r.text; }
+        if(e.id === editingId){
+          e.amt = r.amt; e.text = r.text;
+          e.save = r.save;
+        }
       });
       endEdit();
     }else{
       var nid = Date.now();
       entries.forEach(function(e){ if(e.id >= nid) nid = e.id + 1; });
-      entries.push({ id: nid, dir: dir, amt: r.amt, text: r.text, date: todayStr() });
+      entries.push({ id: nid, dir: dir, amt: r.amt, text: r.text,
+                     save: r.save, date: todayStr() });
       $("inp").value = "";
     }
     save(); renderAll();
@@ -1998,7 +2322,13 @@
     dir = e.dir; /* 修改切回它那一本；收入的舊筆修改時輸入框暫時出現 */
     editingId = id;
     syncDirs(); goPage("book", sameDir); /* 同帳本按修改跳記帳頁是操作流程，不上鎖 */
-    $("inp").value = (e.amt < 0 ? "-" : "+") + Math.abs(e.amt) + " " + e.text;
+    /* 總帳增加那筆帶回「資產存+金額」、資產領進餘額那筆帶回「資產領-金額」改，
+       存回去才不會變成一般 + -（資產領-變一般 - 就會變成直接花掉） */
+    $("inp").value = isSaveEntry(e)
+      ? "資產存+" + Math.abs(e.amt) + (e.text && e.text !== "明細" ? " " + e.text : "")
+      : isWithdrawEntry(e)
+      ? "資產領-" + Math.abs(e.amt) + (e.text && e.text !== "明細" ? " " + e.text : "")
+      : (e.amt < 0 ? "-" : "+") + Math.abs(e.amt) + " " + e.text;
     $("addBtn").textContent = "儲存修改";
     $("cancelEdit").className = "btn-ghost show";
     showHint("");
@@ -2066,7 +2396,11 @@
     $("listTitle").textContent = "總明細";
     var q = $("q").value.trim();
     var list = sortDesc(displayEntries(dir).filter(function(e){
-      return inMonth(e, viewY, viewM) && (!q || e.text.indexOf(q) !== -1);
+      var pool = e.isPut ? ""
+        : e.amt > 0 ? (isSaveEntry(e) ? "總帳增加" : "進揮霍餘額")
+        : isWithdrawEntry(e) ? "總帳提領進揮霍餘額" : "";
+      return inMonth(e, viewY, viewM)
+        && (!q || e.text.indexOf(q) !== -1 || pool.indexOf(q) !== -1);
     }));
     $("listN").textContent = list.length
       ? list.length + " 筆・" + signed(displaySum(list, dir)) : "";
@@ -2113,39 +2447,68 @@
     }
     /* 統計頁日常欄位跟記帳頁三格同步改名（每列就是一個月，省「本月」兩字） */
     box.innerHTML = dir === "daily"
-      ? monthTable("總課金", "揮霍", "剩下的揮霍額度")
-      : monthTable("進帳", "儲值", "累積", true);
+      ? monthTable("總課金", "揮霍", "剩下的額度")
+      : weeklyMonthHtml() + monthTable("進帳", "花掉", "本週現金帳", true);
+  }
+  /* 本月每週收支：照週一到週日列出本月每一週（標日期範圍），
+     每週進帳（一般 + 與存+）／課金／花掉（不含領-搬池）／正負（正負＝進帳－花掉，課金與領-搬池不計），
+     最下面本月合計；跨月的那週只算本月內的日期（範圍也只標本月內那段），
+     合計就跟本月總數對得起來。排版小一點緊湊，本週那行淡淡亮起來 */
+  function weeklyMonthHtml(){
+    var nowD = new Date(), y = nowD.getFullYear(), m = nowD.getMonth();
+    var first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+    var todayMon = dateStrOf(mondayOf(nowD));
+    var rows = "", tot = { inc:0, topup:0, spent:0, net:0 };
+    for(var cur = mondayOf(first); cur <= last; cur = addDays(cur, 7)){
+      var clipA = cur < first ? first : cur;
+      var weekEnd = addDays(cur, 6);
+      var clipB = weekEnd > last ? last : weekEnd;
+      var a = dateStrOf(clipA), b = dateStrOf(clipB);
+      var f = flowWhere(function(date){ return date >= a && date <= b; });
+      tot.inc += f.inc; tot.topup += f.topup; tot.spent += f.spent; tot.net += f.net;
+      var range = (clipA.getMonth()+1) + "/" + clipA.getDate()
+        + "–" + (clipB.getMonth()+1) + "/" + clipB.getDate();
+      rows += weekRow(range, f, dateStrOf(cur) === todayMon ? " now" : "");
+    }
+    return '<div class="sec"><span>本月每週收支</span><span class="n">週一至週日・跨月只算本月</span></div>'
+      + '<div class="list"><div class="weekrow head"><div>日期範圍</div>'
+      + '<div class="v">進帳</div><div class="v">課金</div><div class="v">花掉</div><div class="v">正負</div></div>'
+      + rows + weekRow("本月合計", tot, " total") + "</div>";
+    function weekRow(range, f, cls){
+      return '<div class="weekrow' + cls + '"><div class="rg">' + range + "</div>"
+        + '<div class="v" style="color:var(--plus)">+' + fmt(f.inc) + "</div>"
+        + '<div class="v" style="color:var(--muted)">' + fmt(f.topup) + "</div>"
+        + '<div class="v" style="color:var(--minus)">−' + fmt(f.spent) + "</div>"
+        + '<div class="v" style="font-weight:700;color:' + (f.net < 0 ? "var(--minus)" : "var(--plus)") + '">' + signed(f.net) + "</div></div>";
+    }
   }
   function monthTable(l1, l2, l3, cumulative){
     var months = {};
     bookEntries(dir).forEach(function(e){ months[e.date.slice(0,7)] = true; });
-    if(dir === "daily" || dir === "work")
+    if(dir === "daily")
       dailyPuts.forEach(function(p){ months[p.date.slice(0,7)] = true; });
     var keys = Object.keys(months).sort().reverse();
     var head = '<div class="sec"><span>每月統計</span><span class="n">' + DIRS[dir] + "</span></div>"
       + '<div class="list"><div class="statrow head"><div>月份</div>'
       + '<div class="v">' + l1 + '</div><div class="v">' + l2 + '</div><div class="v">' + l3 + "</div></div>";
     if(!keys.length) return head + '<div class="empty">尚無紀錄</div></div>';
-    /* 收入統計的累積以初始資產（固定起點，沒填算 0）為錨一路累加：
-       它所屬月份之後往後加進帳－儲值，之前的月份往回扣，
-       每列就是那個月月底的現有資產，最新月份跟上面累積格一致 */
+    /* 收入統計的本週現金帳欄跟上面同定義：身上的現金、總帳不算進去；
+       當月那列就是現在的本週現金帳，過去月份那列是那個月月底當下那週的現金
+       （月底那週週一到月底的進出）；每月進帳／花掉照舊照月統計，不受隔週掃回影響 */
     var cumByKey = {};
     if(cumulative){
-      var base = currentAssets || 0;
-      keys.forEach(function(k){
-        cumByKey[k] = k >= assetsMonth
-          ? base + flowBetween(assetsMonth, nextMonthKey(k)).net
-          : base - flowBetween(nextMonthKey(k), assetsMonth).net;
-      });
+      keys.forEach(function(k){ cumByKey[k] = walletBalance(k); });
     }
     var rows = keys.map(function(k){
       var y = +k.slice(0,4), m = +k.slice(5,7) - 1;
       var s = sums(bookEntries(dir).filter(function(e){ return inMonth(e,y,m); }), dir);
-      /* 日常開銷的總課金只算每天儲值總和，明細 + 不算（sums 已排除） */
-      var inc = dir === "daily" ? putsInMonth(y, m) : s.inc;
-      var exp = s.exp + (dir === "work" ? putsInMonth(y, m) : 0);
+      /* 日常開銷的總課金只算每天儲值總和，明細 + 不算（sums 已排除）；
+         收入的進帳（一般 + 與存+）／花掉（不含領-）照 flowBetween（課金與領-搬池不算花掉） */
+      var mf = cumulative ? flowBetween(k, nextMonthKey(k)) : null;
+      var inc = dir === "daily" ? putsInMonth(y, m) : mf.inc;
+      var exp = dir === "daily" ? s.exp : mf.spent;
       var bal = cumulative ? cumByKey[k] : inc - exp;
-      /* 統計頁累積欄一起遮：沒解鎖亂碼、點一下輸入密碼，解鎖後點一下再遮 */
+      /* 統計頁本週現金帳欄一起遮：沒解鎖亂碼、點一下輸入密碼，解鎖後點一下再遮 */
       var balCell = cumulative && !assetsUnlocked
         ? '<div class="v masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK + "</div>"
         : '<div class="v"' + (cumulative ? ' data-unlock="1" title="點一下遮起來" style="cursor:pointer;' : ' style="')
@@ -2234,7 +2597,47 @@
   }
   function renderAll(){
     renderTitle(); renderCards(); renderDaily(); renderCountdown(); renderAssets(); renderDebtRows(); renderRecent(); renderList(); renderStats(); renderBackup();
+    /* 一鍵清空只出現在開銷／收入頁，債務頁不放（債務獨立、不跟著清） */
+    $("clearRow").style.display = dir === "debt" ? "none" : "flex";
   }
+
+  /* 一鍵清空：按下去先跳「確定嗎？」，確定才刪開銷與收入的紀錄
+     （日常／收入明細＋課金儲值）。總帳保留不刪（含已掃回的餘額）：
+     先記住現在這一池多少，清完把起點錨設成這個數字（月份記當月），
+     總帳顯示不變，本週現金帳跟著紀錄清掉歸 0、星城累計也消失；
+     沒填過就維持未填。債務、倒數提醒、標題改名完全不動、各自獨立。 */
+  function openClearConfirm(){
+    if(dir === "debt") return;
+    $("clearOverlay").className = "lock show";
+  }
+  function closeClearConfirm(){
+    $("clearOverlay").className = "lock";
+  }
+  function clearBook(){
+    if(dir === "debt"){ closeClearConfirm(); return; }
+    if(currentAssets !== null){
+      currentAssets = assetsPool();
+      assetsMonth = currentMonthKey();
+      saveAssets();
+    }
+    entries = entries.filter(function(e){ return e.dir === "debt"; });
+    dailyPuts = [];
+    save(); savePuts();
+    try{ localStorage.removeItem("sin03-daily-budget-v1"); }catch(e){}
+    if(editingId !== null) endEdit();
+    $("inp").value = "";
+    $("dailyAmt").value = "";
+    $("assetsAmt").blur();
+    showHint("");
+    closeClearConfirm();
+    renderAll();
+  }
+  $("clearBtn").addEventListener("click", openClearConfirm);
+  $("clearCancel").addEventListener("click", closeClearConfirm);
+  $("clearOk").addEventListener("click", clearBook);
+  $("clearOverlay").addEventListener("click", function(ev){
+    if(ev.target === this) closeClearConfirm();
+  });
 
   function confirmDaily(){
     var inp = $("dailyAmt");
@@ -2349,7 +2752,7 @@
     if(ev.key === "Enter"){ ev.preventDefault(); submit(); }
   });
   document.addEventListener("click", function(ev){
-    /* 點遮罩處：沒解鎖跳密碼（第一次先設定），已解鎖點累積再遮起來 */
+    /* 點遮罩處：沒解鎖跳密碼（第一次先設定），已解鎖點遮罩處再遮起來 */
     if(ev.target.closest("[data-unlock]")){
       if(assetsUnlocked){ lockNow(); renderAll(); }
       else openLock();
@@ -2497,7 +2900,10 @@
       var clean = arr.filter(function(e){
         return e && DIRS[e.dir] && typeof e.amt === "number" && /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.id;
       }).map(function(e){
-        return { id:+e.id, dir:e.dir, amt:+e.amt, text:String(e.text || "明細"), date:String(e.date) };
+        /* 存+／領-旗標跟著備份走；舊備份沒旗標，+ 照文字認存、- 一律當一般花掉 */
+        return normalizeEntry({ id:+e.id, dir:e.dir, amt:+e.amt,
+          text:String(e.text || "明細"), date:String(e.date),
+          save:(e.save === undefined ? undefined : (e.save ? 1 : 0)) });
       });
       /* 債務登記跟著備份走；舊備份的債務筆（＋借入／－還款）搬成登記不遺失 */
       var legacyDebts = clean.filter(function(e){ return e.dir === "debt"; });
@@ -2549,13 +2955,14 @@
       if(data && ("assets" in data || "assetsMonth" in data)){
         var av = parseFloat(data.assets);
         currentAssets = isFinite(av) ? av : null;
-        /* 備份帶月份就照月份還原（初始資產固定、跨月不結轉）；
+        /* 備份帶月份就照月份還原起點錨（總帳池與揮霍餘額照兩池公式推回來）；
            舊備份沒月份，從最早一筆進帳／儲值的月份算起 */
         assetsMonth = /^\d{4}-\d{2}$/.test(data.assetsMonth || "")
           ? data.assetsMonth
           : (earliestFlowMonth() || currentMonthKey());
         saveAssets();
       }
+      /* 課金額度上限已拿掉、不放設定：舊備份帶的上限不套用 */
       /* 倒數提醒跟著備份走；舊備份沒帶就不動這台現在的清單 */
       if(obj && "reminders" in obj){
         reminders = cleanReminders(obj.reminders);
@@ -2653,5 +3060,6 @@
   else maybeShowBackupRemind(); /* 只在打開時檢查一次，換頁不重跳 */
 })();
 </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
 </body>
 </html>
