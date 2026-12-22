@@ -321,8 +321,12 @@
   .msg{display:none;margin-top:10px;text-align:center;font-size:12.5px;color:var(--plus);letter-spacing:.08em}
   .msg.show{display:block}
   .msg.err{color:var(--minus)}
-  /* 隱私遮罩：總帳、本週現金帳與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示 */
+  /* 隱私遮罩：收入全碼（總帳、本週現金帳、三格、正負、註記、總明細、統計、備份）
+     與債務內容（含名字）平常亂碼，點一下輸入密碼才顯示；日常開銷頁不碼 */
   .masked{color:var(--muted) !important;letter-spacing:.08em;cursor:pointer}
+  .empty.masked{color:var(--muted)}
+  .empty.masked .lockSub{display:block;margin-top:6px;font-size:12px;letter-spacing:.14em;color:var(--dim)}
+  .weekrow .v.masked{font-size:12px}
   .card .val.masked{font-size:17px}
   .statrow .v.masked{font-size:12px}
   .assets input.masked{color:var(--muted);cursor:pointer}
@@ -436,28 +440,28 @@ textarea,select{font-size:16px!important}
     <div class="assets readonly" id="weekNetRow">
       <span class="lab">本週正負</span>
       <div class="arow">
-        <span class="aval" id="weekNetAmt">+0</span>
+        <span class="aval" id="weekNetAmt" data-unlock="1" title="點一下輸入密碼顯示">+0</span>
         <span class="unlockSpacer"></span>
       </div>
     </div>
     <div class="assets readonly" id="weekSaveRow">
       <span class="lab">總帳增加</span>
       <div class="arow">
-        <span class="aval" id="weekSaveAmt">+0</span>
+        <span class="aval" id="weekSaveAmt" data-unlock="1" title="點一下輸入密碼顯示">+0</span>
         <span class="unlockSpacer"></span>
       </div>
     </div>
     <div class="assets readonly" id="weekWithdrawRow">
       <span class="lab">總帳提領</span>
       <div class="arow">
-        <span class="aval" id="weekWithdrawAmt">0</span>
+        <span class="aval" id="weekWithdrawAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
         <span class="unlockSpacer"></span>
       </div>
     </div>
     <div class="assets readonly" id="weekStarRow">
       <span class="lab">星城累計<span class="labSub" id="weekStarDate"></span></span>
       <div class="arow">
-        <span class="aval" id="weekStarAmt">0</span>
+        <span class="aval" id="weekStarAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
         <span class="unlockSpacer"></span>
       </div>
     </div>
@@ -565,7 +569,7 @@ textarea,select{font-size:16px!important}
 <div class="lock" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
   <div class="lockBox">
     <div class="lockTitle" id="lockTitle">輸入密碼</div>
-    <div class="lockDesc" id="lockDesc">輸入密碼才顯示總帳、本週現金帳與債務內容（含名字）</div>
+    <div class="lockDesc" id="lockDesc">輸入密碼才顯示收入明細、統計、備份與債務內容（含名字）</div>
     <input type="password" id="lockPw" placeholder="密碼" autocomplete="off" enterkeyhint="done" />
     <input type="password" id="lockPw2" placeholder="再輸入一次" autocomplete="off" enterkeyhint="done" style="display:none" />
     <div class="lockHint" id="lockHint"></div>
@@ -1036,19 +1040,27 @@ textarea,select{font-size:16px!important}
   /* 課金額度上限那行已拿掉，畫面不顯示超支／還剩額度，也不放上限設定；
      舊版存過的上限設定直接清掉不用 */
   try{ localStorage.removeItem("sin03-weekly-topup-limit-v1"); }catch(e){}
-  /* 隱私遮罩：總帳、本週現金帳與債務內容（含名字）（目前欠他／目前欠我小行、欠他總額／
-     欠我格、名單每人名字與金額、還款／收回按鈕字、點開明細名字與金額、統計頁債務數字）平常都顯示亂碼，
-     名字也一起遮；同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
-     總明細不鎖、直接顯示（資產不會出現在明細裡）；債務明細原文整句也遮（名字在裡面）。
-     本週三格與本週正負／本週存+／本週領-／星城累計不遮；揮霍餘額在開銷頁第3、4格顯示、不遮。
+  /* 隱私遮罩：收入要碼就全碼。沒解鎖時收入頁全部亂碼：總帳、本週現金帳、
+     本週進帳／課金／花掉三格、本週正負、總帳增加／提領、星城累計（含日期），
+     總明細整段只顯示一格亂碼（品項、日期、金額、筆數都不露，修改刪除也不能按）；
+     明細分頁的總明細、搜尋、每日合計一樣全碼（從開銷那邊進明細也一樣，
+     不然就露餡）；統計頁收入的每週收支與每月進帳／花掉／本週現金帳全碼；
+     備份頁筆數、下載／複製備份、還原、一鍵清空都要先解鎖，不然備份檔就全露了。
+     債務內容（含名字）照舊全碼。同一個密碼、同一解鎖狀態，輸入密碼才跑出真數字。
+     日常開銷頁不動：三格、本月兩小格、今日揮霍額度照常顯示。
      密碼第一次點遮罩或解鎖按鈕時自己設定（輸入兩次確認），只存雜湊不存明碼、沒有寫死密碼；
      解鎖狀態只記在這次開啟的記憶體，換頁就鎖：切到別的帳本或別的分頁
      （明細／統計／備份）就自動上鎖，重新整理也鎖。
-     改總帳、債務還款／收回／新增／刪改也要先解鎖。
-     統計頁本週現金帳欄一起遮，每週收支與每月進帳／花掉不遮。 */
+     改總帳、改／刪總明細、債務還款／收回／新增／刪改也要先解鎖。 */
   var PASS_KEY = "sin03-asset-pass-v1";
   var MASK = "＊＊＊＊＊";
   var assetsUnlocked = false;
+  var pendingBackup = false; /* 每月備份提醒按「現在備份」但還沒解鎖：解鎖成功就直接下載 */
+  /* 總明細沒解鎖只顯示這一格：不逐筆顯示，連有幾筆、哪幾天都不露 */
+  function maskedBoxHtml(){
+    return '<div class="empty masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK
+      + '<span class="lockSub">點一下輸入密碼顯示</span></div>';
+  }
   function passHash(s){
     var h1 = 5381, h2 = 52711, i, c;
     for(i = 0; i < s.length; i++){
@@ -1063,7 +1075,7 @@ textarea,select{font-size:16px!important}
   function lockNow(){
     assetsUnlocked = false;
     payKey = null; payDraft = ""; payHintMsg = "";
-    if(editingDebtId !== null) endEdit();
+    if(editingId !== null || editingDebtId !== null) endEdit(); /* 修改中的明細原文一起清掉 */
     var mn = document.getElementById("manualName"), ma = document.getElementById("manualAmt");
     if(mn) mn.value = "";
     if(ma) ma.value = "";
@@ -1071,10 +1083,10 @@ textarea,select{font-size:16px!important}
     debtQuery = ""; /* 名單搜尋打的名字一起清掉 */
     var dq = document.getElementById("debtQ");
     if(dq) dq.value = "";
-    if(dir === "debt"){
-      var q = document.getElementById("q");
-      if(q) q.value = ""; /* 搜尋框可能打了名字，一起清掉 */
-    }
+    var q = document.getElementById("q");
+    if(q) q.value = ""; /* 明細搜尋字可能打了名字或品項，一起清掉 */
+    var rt = document.getElementById("restoreTx");
+    if(rt) rt.value = ""; /* 貼上的備份文字整串都是明細，一起清掉 */
   }
   function savedPass(){
     try{ return localStorage.getItem(PASS_KEY) || ""; }catch(e){ return ""; }
@@ -1088,8 +1100,8 @@ textarea,select{font-size:16px!important}
     var setting = !savedPass();
     $("lockTitle").textContent = setting ? "設定密碼" : "輸入密碼";
     $("lockDesc").textContent = setting
-      ? "第一次先自己設定密碼，之後輸入密碼才顯示總帳、本週現金帳與債務內容（含名字），請記好密碼"
-      : "輸入密碼才顯示總帳、本週現金帳與債務內容（含名字）";
+      ? "第一次先自己設定密碼，之後輸入密碼才顯示收入明細、統計、備份與債務內容（含名字），請記好密碼"
+      : "輸入密碼才顯示收入明細、統計、備份與債務內容（含名字）";
     $("lockPw").value = "";
     $("lockPw2").value = "";
     $("lockPw2").style.display = setting ? "" : "none";
@@ -1099,6 +1111,7 @@ textarea,select{font-size:16px!important}
     setTimeout(function(){ $("lockPw").focus(); }, 60);
   }
   function closeLock(){
+    pendingBackup = false;
     $("lockOverlay").className = "lock";
     $("lockPw").value = "";
     $("lockPw2").value = "";
@@ -1114,12 +1127,16 @@ textarea,select{font-size:16px!important}
       }
       try{ localStorage.setItem(PASS_KEY, passHash(pw)); }catch(e){}
       assetsUnlocked = true;
+      var doBackup1 = pendingBackup;
       closeLock(); renderAll();
+      if(doBackup1) downloadBackup();
       return;
     }
     if(passHash(pw) === savedPass()){
       assetsUnlocked = true;
+      var doBackup2 = pendingBackup;
       closeLock(); renderAll();
+      if(doBackup2) downloadBackup();
     }else{
       lockHint("密碼不對，再試一次");
       $("lockPw").value = ""; $("lockPw").focus();
@@ -1153,19 +1170,25 @@ textarea,select{font-size:16px!important}
       $("weekSaveRow").style.display = wf.hasSave ? "flex" : "none";
       $("weekWithdrawRow").style.display = wf.hasWithdraw ? "flex" : "none";
       $("weekStarRow").style.display = starCum.has ? "flex" : "none";
+      /* 收入全碼：本週正負、總帳增加／提領、星城累計沒解鎖都亂碼，
+         星城第一筆日期也一起遮；點亂碼跳密碼，解鎖後點一下再遮起來 */
       var netVal = $("weekNetAmt");
-      netVal.textContent = signed(wf.net);
-      netVal.className = "aval" + (wf.net < 0 ? " minus" : "");
+      netVal.textContent = assetsUnlocked ? signed(wf.net) : MASK;
+      netVal.className = "aval" + (assetsUnlocked ? (wf.net < 0 ? " minus" : "") : " masked");
+      netVal.title = assetsUnlocked ? "點一下遮起來" : "點一下輸入密碼顯示";
       var saveVal = $("weekSaveAmt");
-      saveVal.textContent = signed(wf.saveInc);
-      saveVal.className = "aval";
+      saveVal.textContent = assetsUnlocked ? signed(wf.saveInc) : MASK;
+      saveVal.className = "aval" + (assetsUnlocked ? "" : " masked");
+      saveVal.title = assetsUnlocked ? "點一下遮起來" : "點一下輸入密碼顯示";
       var withdrawVal = $("weekWithdrawAmt");
-      withdrawVal.textContent = wf.withdraw === 0 ? "0" : signed(wf.withdraw);
-      withdrawVal.className = "aval" + (wf.withdraw < 0 ? " minus" : "");
+      withdrawVal.textContent = assetsUnlocked ? (wf.withdraw === 0 ? "0" : signed(wf.withdraw)) : MASK;
+      withdrawVal.className = "aval" + (assetsUnlocked ? (wf.withdraw < 0 ? " minus" : "") : " masked");
+      withdrawVal.title = assetsUnlocked ? "點一下遮起來" : "點一下輸入密碼顯示";
       var starVal = $("weekStarAmt");
-      starVal.textContent = starCum.total === 0 ? "0" : signed(starCum.total);
-      starVal.className = "aval" + (starCum.total < 0 ? " minus" : "");
-      $("weekStarDate").textContent = starCum.first
+      starVal.textContent = assetsUnlocked ? (starCum.total === 0 ? "0" : signed(starCum.total)) : MASK;
+      starVal.className = "aval" + (assetsUnlocked ? (starCum.total < 0 ? " minus" : "") : " masked");
+      starVal.title = assetsUnlocked ? "點一下遮起來" : "點一下輸入密碼顯示";
+      $("weekStarDate").textContent = assetsUnlocked && starCum.first
         ? starCum.first.replace(/-/g, "/") + "起" : "";
       /* 本週現金帳那行顯示身上的現金（只算本週進出），
          跟開銷頁第3格與「今日揮霍額度」同一個數字；上週餘額已掃回總帳、不在這行 */
@@ -2138,9 +2161,14 @@ textarea,select{font-size:16px!important}
          課金額度上限那行已拿掉，不顯示超支／還剩額度。
          例進帳 8,000、課金 6,000、花掉 2,795 → 三格照這樣顯示，正負 +5,205 */
       var wf = weeklyFlow();
-      html = card("本週進帳", "+" + fmt(wf.inc), "plus")
-           + card("本週課金", fmt(wf.topup), "plus")
-           + card("本週花掉", "−" + fmt(wf.spent), "minus");
+      /* 收入三格全碼：沒解鎖亂碼、點一下輸入密碼；解鎖才顯示真數字 */
+      html = assetsUnlocked
+        ? card("本週進帳", "+" + fmt(wf.inc), "plus")
+          + card("本週課金", fmt(wf.topup), "plus")
+          + card("本週花掉", "−" + fmt(wf.spent), "minus")
+        : card("本週進帳", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
+          + card("本週課金", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
+          + card("本週花掉", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"');
     }
     $("cards").innerHTML = html;
     function card(lab, val, cls, attr){
@@ -2270,6 +2298,12 @@ textarea,select{font-size:16px!important}
     }
     $("recent").className = "list";
     $("recentTitle").textContent = "總明細";
+    if(!assetsUnlocked){
+      /* 總明細全碼：只顯示一格亂碼，品項、日期、金額、筆數都不露，也不能改刪 */
+      $("recentN").textContent = MASK;
+      $("recent").innerHTML = maskedBoxHtml();
+      return;
+    }
     var all = displayEntries(dir);
     var list = sortDesc(all).slice(0,10);
     $("recentN").textContent = all.length ? "共 " + all.length + " 筆" : "";
@@ -2284,6 +2318,7 @@ textarea,select{font-size:16px!important}
   }
 
   function submit(){
+    if(editingId !== null && !assetsUnlocked){ openLock(); return; } /* 改總明細要先解鎖 */
     if(dir === "work" && editingId === null) return; /* 收入只看不打，總明細修改那一筆除外 */
     if(dir === "debt"){
       if(!assetsUnlocked){ openLock(); return; } /* 改債務明細要先解鎖 */
@@ -2327,14 +2362,13 @@ textarea,select{font-size:16px!important}
   }
 
   function startEdit(id){
+    if(!assetsUnlocked){ openLock(); return; } /* 改總明細要先解鎖，輸入框才帶真品項金額 */
     var e = null;
     entries.forEach(function(x){ if(x.id === id) e = x; });
     if(!e) return;
-    var sameDir = e.dir === dir;
-    if(!sameDir) lockNow(); /* 換帳本就上鎖 */
     dir = e.dir; /* 修改切回它那一本；收入的舊筆修改時輸入框暫時出現 */
     editingId = id;
-    syncDirs(); goPage("book", sameDir); /* 同帳本按修改跳記帳頁是操作流程，不上鎖 */
+    syncDirs(); goPage("book", true); /* 已解鎖才按得到修改，跳記帳頁是操作流程，不上鎖 */
     /* 總帳增加那筆帶回「資產存+金額」、資產領進餘額那筆帶回「資產領-金額」改，
        存回去才不會變成一般 + -（資產領-變一般 - 就會變成直接花掉） */
     $("inp").value = isSaveEntry(e)
@@ -2353,12 +2387,10 @@ textarea,select{font-size:16px!important}
     debts.forEach(function(x){ if(x.id === id) d = x; });
     if(!d) return;
     if(!assetsUnlocked){ openLock(); return; } /* 改債務明細要先解鎖，輸入框才帶真金額 */
-    var sameDirD = dir === "debt";
-    if(!sameDirD) lockNow();
     dir = "debt";
     editingId = null;
     editingDebtId = id;
-    syncDirs(); goPage("book", sameDirD);
+    syncDirs(); goPage("book", true); /* 已解鎖才按得到修改，跳記帳頁不上鎖 */
     /* 原文已含金額就整句帶回來改，不要再補一個金額變兩個數字 */
     $("inp").value = d.text ? d.text : debtRecordText(d) + " " + d.amt;
     $("cancelEdit").className = "btn-ghost show";
@@ -2378,6 +2410,11 @@ textarea,select{font-size:16px!important}
   /* ---------- 明細頁 ---------- */
   function renderList(){
     $("monthLab").textContent = viewY + " 年 " + (viewM+1) + " 月";
+    /* 明細搜尋沒解鎖不能打，點一下先跳密碼（搜尋字本身也會露品項） */
+    var qEl = $("q");
+    qEl.readOnly = !assetsUnlocked;
+    qEl.className = assetsUnlocked ? "" : "lockedInput";
+    qEl.placeholder = assetsUnlocked ? "搜尋明細" : "解鎖後搜尋明細";
     if(dir === "debt"){
       /* 債務明細頁是登記紀錄：刪改了名單、兩格與目前欠他同步重算 */
       $("listTitle").textContent = "債務明細";
@@ -2407,6 +2444,12 @@ textarea,select{font-size:16px!important}
       return;
     }
     $("listTitle").textContent = "總明細";
+    if(!assetsUnlocked){
+      /* 明細分頁總明細全碼：每日合計、總合計、筆數都不露，只顯示一格亂碼 */
+      $("listN").textContent = MASK;
+      $("monthList").innerHTML = maskedBoxHtml();
+      return;
+    }
     var q = $("q").value.trim();
     var list = sortDesc(displayEntries(dir).filter(function(e){
       var pool = e.isPut ? ""
@@ -2488,6 +2531,11 @@ textarea,select{font-size:16px!important}
       + '<div class="v">進帳</div><div class="v">課金</div><div class="v">花掉</div><div class="v">正負</div></div>'
       + rows + weekRow("本月合計", tot, " total") + "</div>";
     function weekRow(range, f, cls){
+      if(!assetsUnlocked){
+        /* 統計頁收入每週收支全碼：進帳、課金、花掉、正負都亂碼，點一下跳密碼 */
+        var mv = '<div class="v masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK + "</div>";
+        return '<div class="weekrow' + cls + '"><div class="rg">' + range + "</div>" + mv + mv + mv + mv + "</div>";
+      }
       return '<div class="weekrow' + cls + '"><div class="rg">' + range + "</div>"
         + '<div class="v" style="color:var(--plus)">+' + fmt(f.inc) + "</div>"
         + '<div class="v" style="color:var(--muted)">' + fmt(f.topup) + "</div>"
@@ -2526,10 +2574,15 @@ textarea,select{font-size:16px!important}
         ? '<div class="v masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK + "</div>"
         : '<div class="v"' + (cumulative ? ' data-unlock="1" title="點一下遮起來" style="cursor:pointer;' : ' style="')
           + 'font-weight:700;color:' + (bal < 0 ? "var(--minus)" : "var(--plus)") + '">' + (cumulative ? plain(bal) : signed(bal)) + "</div>";
+      /* 統計頁收入每月進帳／花掉全碼（cumulative 只有收入頁；日常統計不動） */
+      var incCell = cumulative && !assetsUnlocked
+        ? '<div class="v masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK + "</div>"
+        : '<div class="v" style="color:var(--plus)">+' + fmt(inc) + "</div>";
+      var expCell = cumulative && !assetsUnlocked
+        ? '<div class="v masked" data-unlock="1" title="點一下輸入密碼顯示">' + MASK + "</div>"
+        : '<div class="v" style="color:var(--minus)">−' + fmt(exp) + "</div>";
       return '<div class="statrow"><div class="mo">' + y + "/" + (m+1) + "</div>"
-        + '<div class="v" style="color:var(--plus)">+' + fmt(inc) + "</div>"
-        + '<div class="v" style="color:var(--minus)">−' + fmt(exp) + "</div>"
-        + balCell + "</div>";
+        + incCell + expCell + balCell + "</div>";
     }).join("");
     return head + rows + "</div>";
   }
@@ -2548,6 +2601,11 @@ textarea,select{font-size:16px!important}
       reminders:reminders }, null, 1);
   }
   function renderBackup(){
+    if(!assetsUnlocked){
+      /* 備份頁筆數也碼：解鎖後才顯示，下載／複製／還原也要先解鎖 */
+      $("backupInfo").textContent = MASK + "（解鎖後顯示紀錄筆數）";
+      return;
+    }
     $("backupInfo").textContent = "目前共 " + (entries.length + debts.length) + " 筆紀錄（日常開銷 "
       + ofDir("daily").length + "・收入 " + ofDir("work").length + "・債務明細 "
       + debts.length + (reminders.length ? "・倒數提醒 " + reminders.length + " 項" : "") + "）。";
@@ -2629,6 +2687,7 @@ textarea,select{font-size:16px!important}
      沒填過就維持未填。債務、倒數提醒、標題改名完全不動、各自獨立。 */
   function openClearConfirm(){
     if(dir === "debt") return;
+    if(!assetsUnlocked){ openLock(); return; } /* 一鍵清空會刪收入紀錄，要先解鎖 */
     $("clearOverlay").className = "lock show";
   }
   function closeClearConfirm(){
@@ -2837,6 +2896,7 @@ textarea,select{font-size:16px!important}
       return;
     }
     if(delPut){
+      if(!assetsUnlocked){ openLock(); return; } /* 刪總明細要先解鎖 */
       /* 刪掉一筆儲值，日常與收入兩邊同步扣回 */
       var pid = +delPut.getAttribute("data-del-put");
       dailyPuts = dailyPuts.filter(function(p){ return p.id !== pid; });
@@ -2845,6 +2905,7 @@ textarea,select{font-size:16px!important}
     }
     if(ed) startEdit(+ed.getAttribute("data-edit"));
     if(del){
+      if(!assetsUnlocked){ openLock(); return; } /* 刪總明細要先解鎖 */
       var id = +del.getAttribute("data-del");
       entries = entries.filter(function(e){ return e.id !== id; });
       if(editingId === id) endEdit();
@@ -2858,6 +2919,9 @@ textarea,select{font-size:16px!important}
     viewM++; if(viewM > 11){ viewM = 0; viewY++; } renderList();
   });
   $("q").addEventListener("input", renderList);
+  $("q").addEventListener("click", function(){
+    if(!assetsUnlocked){ this.blur(); openLock(); }
+  });
   /* 名單搜尋打字即時濾人、跳回名單最上面；沒解鎖點搜尋框先跳密碼 */
   $("debtQ").addEventListener("input", function(){
     debtQuery = this.value;
@@ -2885,10 +2949,12 @@ textarea,select{font-size:16px!important}
   });
 
   $("dlBtn").addEventListener("click", function(){
+    if(!assetsUnlocked){ openLock(); return; } /* 備份檔整包都是明細，要先解鎖 */
     downloadBackup(); /* 手動下載也記住本月已備份，提醒本月不再跳 */
     flash("backupMsg", "備份檔已下載");
   });
   $("backupNowBtn").addEventListener("click", function(){
+    if(!assetsUnlocked){ pendingBackup = true; closeBackupRemind(); openLock(); return; }
     downloadBackup();
     closeBackupRemind();
   });
@@ -2897,6 +2963,7 @@ textarea,select{font-size:16px!important}
     if(ev.target === this) closeBackupRemind(); /* 點外面跟按「知道了」一樣，本月不再跳 */
   });
   $("copyBtn").addEventListener("click", function(){
+    if(!assetsUnlocked){ openLock(); return; } /* 備份文字整串都是明細，要先解鎖 */
     var tx = backupText();
     function done(){ flash("backupMsg", "備份文字已複製"); }
     if(navigator.clipboard && navigator.clipboard.writeText){
@@ -2914,6 +2981,7 @@ textarea,select{font-size:16px!important}
   /* 還原共用一條路：貼備份文字、選下載的備份檔、拖檔案進來，
      吃的都是下載備份時寫進檔案的那串文字，還原結果一模一樣 */
   function restoreFromText(raw, badMsg){
+    if(!assetsUnlocked){ openLock(); return; } /* 還原會取代全部紀錄，要先解鎖 */
     try{
       var data = JSON.parse(raw);
       var arr = Array.isArray(data) ? data : data.entries;
@@ -3026,7 +3094,10 @@ textarea,select{font-size:16px!important}
       reader.readAsText(file);
     }
   }
-  $("restoreFileBtn").addEventListener("click", function(){ $("restoreFile").click(); });
+  $("restoreFileBtn").addEventListener("click", function(){
+    if(!assetsUnlocked){ openLock(); return; }
+    $("restoreFile").click();
+  });
   $("restoreFile").addEventListener("change", function(){
     var file = this.files && this.files[0];
     this.value = ""; /* 清掉選取，下次選同一個檔案也會觸發 */
