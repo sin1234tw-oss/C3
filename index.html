@@ -376,6 +376,45 @@ textarea,select{font-size:16px!important}
 #popBtns{display:flex;gap:8px;margin-top:14px}
 #popBtns button{flex:1;margin:0;padding:11px;font-size:15px;border:none;border-radius:999px;background:linear-gradient(100deg,#9a7b3f,#e9d8a6 45%,#c9a45c 70%,#8a6d35);color:#1c1505;font-weight:700;letter-spacing:2px;width:auto}
 #popCancel{background:transparent!important;color:#d8c08a!important;border:1px solid #4a3f28!important}
+
+/* ===== 收入簡化預覽：主數字三格放大，細節縮小（邏輯不變） ===== */
+.mainGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.mainGrid .assets{margin-top:0;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:3px;border:1px solid #6d5a33;border-radius:14px;padding:9px 6px 8px;text-align:center;
+  background:linear-gradient(180deg,rgba(233,216,166,.07),rgba(233,216,166,.02))}
+.mainGrid .assets .lab{font-size:12px;letter-spacing:.14em;color:var(--plus);font-weight:600}
+.mainGrid .labSub2{display:block;font-size:10px;letter-spacing:.04em;color:var(--dim);margin-top:1px;font-weight:400}
+.mainGrid .assets .arow{flex-direction:column;gap:5px;width:100%}
+.mainGrid .assets input{width:100%;font-size:19px;padding:3px 4px;min-height:30px;border:0;background:transparent}
+.mainGrid .assets .aval{font-size:19px;line-height:30px}
+.mainGrid .assets .btn-confirm{width:auto;min-width:52px;min-height:24px;font-size:11px;padding:0 10px}
+.mainGrid .unlockSpacer{display:none!important}
+/* 收入細節三格縮小 */
+.cards.incomeMini{gap:6px;margin-top:2px}
+.cards.incomeMini .card{padding:5px 6px 4px;border-radius:10px}
+.cards.incomeMini .card .lab{font-size:10px}
+.cards.incomeMini .card .val{margin-top:1px;font-size:13px}
+.cards.incomeMini .card .val.masked{font-size:13px}
+/* 註記三行縮小、虛線框 */
+#weekSaveRow,#weekWithdrawRow,#weekStarRow{border-style:dashed;padding:5px 14px 5px 14px;margin-top:5px}
+#weekSaveRow .lab,#weekWithdrawRow .lab,#weekStarRow .lab{font-size:11px}
+#weekSaveRow .aval,#weekWithdrawRow .aval,#weekStarRow .aval{font-size:12.5px}
+#weekSaveRow .unlockSpacer,#weekWithdrawRow .unlockSpacer,#weekStarRow .unlockSpacer{width:0}
+
+/* 收入本月小格 */
+#incomeMonthCards{display:none;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+#incomeMonthCards .card{padding:5px 6px 4px;border-radius:10px}
+#incomeMonthCards .card .lab{font-size:10px}
+#incomeMonthCards .card .val{margin-top:1px;font-size:13px}
+#incomeMonthCards .card .val.masked{font-size:13px}
+/* 星城池單獨一格：有打星城才顯示 */
+#weekStarRow{border:1px solid #6d5a33;border-radius:12px;padding:8px 14px;margin-top:7px;
+  background:linear-gradient(180deg,rgba(233,216,166,.07),rgba(233,216,166,.02))}
+#weekStarRow .lab{font-size:12.5px;color:var(--plus);font-weight:600}
+#weekStarRow .aval{font-size:16px}
+
+.guideDesc{margin-top:10px;font-size:13px;color:var(--ink);line-height:1.85;text-align:left}
+.guideDesc b{color:var(--plus);font-weight:600}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -400,8 +439,9 @@ textarea,select{font-size:16px!important}
     <button type="button" data-dir="debt">債務</button>
   </div>
 
+  <div class="mainGrid">
   <div class="assets" id="assetsRow">
-    <label class="lab" for="assetsAmt">總帳</label>
+    <label class="lab" for="assetsAmt">總帳<span class="labSub2">現金袋</span></label>
     <div class="arow">
       <input type="text" id="assetsAmt" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="自己填" />
       <button type="button" class="btn-confirm" id="assetsConfirm">確定</button>
@@ -409,11 +449,20 @@ textarea,select{font-size:16px!important}
   </div>
 
   <div class="assets readonly" id="nowAssetsRow">
-    <span class="lab">本週現金帳</span>
+    <span class="lab">本週現金<span class="labSub2">身上的錢</span></span>
     <div class="arow">
       <span class="aval" id="nowAssetsAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
       <button type="button" class="btn-confirm" id="nowAssetsBtn" data-unlock="1">遮起來</button>
       <span class="unlockSpacer" id="nowAssetsSpacer"></span>
+    </div>
+  </div>
+
+    <div class="assets readonly" id="weekNetRow">
+      <span class="lab">本週正負<span class="labSub2">這週賺或花</span></span>
+      <div class="arow">
+        <span class="aval" id="weekNetAmt" data-unlock="1" title="點一下輸入密碼顯示">+0</span>
+        <span class="unlockSpacer"></span>
+      </div>
     </div>
   </div>
 
@@ -437,13 +486,7 @@ textarea,select{font-size:16px!important}
   <section class="page on" id="page-book">
     <div class="cards" id="cards"></div>
     <div class="cardsMonth" id="monthCards" style="display:none"></div>
-    <div class="assets readonly" id="weekNetRow">
-      <span class="lab">本週正負</span>
-      <div class="arow">
-        <span class="aval" id="weekNetAmt" data-unlock="1" title="點一下輸入密碼顯示">+0</span>
-        <span class="unlockSpacer"></span>
-      </div>
-    </div>
+    <div id="incomeMonthCards"></div>
     <div class="assets readonly" id="weekSaveRow">
       <span class="lab">總帳增加</span>
       <div class="arow">
@@ -459,7 +502,7 @@ textarea,select{font-size:16px!important}
       </div>
     </div>
     <div class="assets readonly" id="weekStarRow">
-      <span class="lab">星城累計<span class="labSub" id="weekStarDate"></span></span>
+      <span class="lab">星城池<span class="labSub" id="weekStarDate"></span></span>
       <div class="arow">
         <span class="aval" id="weekStarAmt" data-unlock="1" title="點一下輸入密碼顯示">0</span>
         <span class="unlockSpacer"></span>
@@ -481,7 +524,7 @@ textarea,select{font-size:16px!important}
     </div>
     <div class="entry" id="entryBox">
       <input type="text" id="inp" placeholder="輸入" autocomplete="off" enterkeyhint="done" />
-      <div class="entryNote" id="entryNote">一般寫 品項＋金額・品項－金額<br>資產存＋進總帳・資產領－進揮霍餘額</div>
+      <div class="entryNote" id="entryNote">一般寫 品項＋金額進口袋・品項－金額花掉<br>資產存＋金額直接進總帳現金袋</div>
       <div class="hint" id="hint"></div>
       <button type="button" class="btn-gold" id="addBtn">登記</button>
       <button type="button" class="btn-ghost" id="cancelEdit">取消修改</button>
@@ -509,6 +552,10 @@ textarea,select{font-size:16px!important}
       <div class="sec"><span><span id="recentTitle">總明細</span><span class="en">RECORDS</span></span><span class="n" id="recentN"></span></div>
       <div class="search debtSearch" id="debtSearchWrap" style="display:none"><input type="text" id="debtQ" placeholder="搜尋名字" aria-label="搜尋名字" autocomplete="off" enterkeyhint="search" /></div>
       <div class="list" id="recent"></div>
+      <div id="starWrap" style="display:none">
+        <div class="sec"><span>星城明細<span class="en">STAR</span></span><span class="n" id="starN"></span></div>
+        <div class="list" id="starRecent"></div>
+      </div>
       <div class="manualAdd" id="manualAdd">
         <div class="manualInputs">
           <input type="text" id="manualName" placeholder="暱稱" aria-label="暱稱" autocomplete="off" enterkeyhint="next" />
@@ -536,6 +583,10 @@ textarea,select{font-size:16px!important}
     <div class="search" id="searchWrap"><input type="text" id="q" placeholder="搜尋明細" autocomplete="off" /></div>
     <div class="sec"><span><span id="listTitle">明細</span><span class="en">RECORDS</span></span><span class="n" id="listN"></span></div>
     <div class="list" id="monthList"></div>
+    <div id="starListWrap" style="display:none">
+      <div class="sec"><span>星城明細<span class="en">STAR</span></span><span class="n" id="starListN"></span></div>
+      <div class="list" id="starMonthList"></div>
+    </div>
   </section>
 
   <!-- 統計 -->
@@ -622,6 +673,14 @@ textarea,select{font-size:16px!important}
   </div>
 </div>
 
+<div class="lock" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="lockBox">
+    <div class="lockTitle" id="guideTitle">日常開銷</div>
+    <div class="guideDesc" id="guideDesc"></div>
+    <button type="button" class="countOk" id="guideOk">知道了</button>
+  </div>
+</div>
+
 <nav>
   <div class="in" id="nav">
     <button type="button" data-page="book" class="on">記帳</button>
@@ -630,6 +689,7 @@ textarea,select{font-size:16px!important}
     <button type="button" data-page="backup">備份</button>
   </div>
 </nav>
+
 
 <script>
 (function(){
@@ -683,6 +743,11 @@ textarea,select{font-size:16px!important}
   function isWithdrawEntry(e){
     return !!e && e.amt < 0 && !!e.save;
   }
+  /* 星城池獨立一池：新打的星城+/-只進星城池，不進現金／正負／總帳；
+     星城存+是把星城池的錢放進總帳袋子（搬池）。舊筆沒旗標照舊邏輯，
+     已進總帳的就是袋子錢、不搬出來。沒打過星城就不顯示星城池那格 */
+  function isStarEntry(e){ return !!e && !!e.star; }
+  function isStarMoveEntry(e){ return !!e && !!e.starMove; }
   function normalizeEntry(e){
     if(e.dir !== "debt" && e.save === undefined)
       e.save = isSaveEntry(e) ? 1 : 0;
@@ -1299,17 +1364,16 @@ textarea,select{font-size:16px!important}
      withdraw＝領-加總（負數，註記用，不含在花掉與正負裡）、
      star＝開銷有寫星城的加總（照樣算進總帳，註記用）。 */
   function flowWhere(match){
-    var inc = 0, spent = 0, topup = 0, saveInc = 0, withdraw = 0, star = 0, has = false;
+    var inc = 0, spent = 0, topup = 0, saveInc = 0, withdraw = 0, star = 0, starMove = 0, has = false;
     /* hasSave／hasWithdraw／hasStar：這段期間有沒有寫到存+／領-／星城，
        收入頁註記列有寫到才顯示那一行，沒寫就不顯示 */
     var hasSave = false, hasWithdraw = false, hasStar = false;
     entries.forEach(function(e){
       if(e.dir === "debt" || !match(e.date)) return;
       has = true;
-      /* 星城只認開銷頁寫的：文字有星城兩字就統計進註記，總帳照常算 */
-      if(e.dir === "daily" && String(e.text || "").indexOf("星城") !== -1){
-        star += e.amt; hasStar = true;
-      }
+      /* 星城池獨立：星城+/-只算星城池，星城存+搬進總帳，都不進進帳／花掉／正負 */
+      if(isStarEntry(e)){ star += e.amt; hasStar = true; return; }
+      if(isStarMoveEntry(e)){ starMove += e.amt; hasStar = true; return; }
       if(e.amt > 0){
         inc += e.amt;
         if(isSaveEntry(e)){ saveInc += e.amt; hasSave = true; }
@@ -1327,7 +1391,7 @@ textarea,select{font-size:16px!important}
       topup += p.amt;
     });
     return { inc:inc, spent:spent, topup:topup, net:inc - spent,
-             saveInc:saveInc, withdraw:withdraw, star:star, has:has,
+             saveInc:saveInc, withdraw:withdraw, star:star, starMove:starMove, has:has,
              hasSave:hasSave, hasWithdraw:hasWithdraw, hasStar:hasStar };
   }
   /* 月份區間：fromKey 含、toKey 不含，月份字串直接比大小 */
@@ -1371,8 +1435,9 @@ textarea,select{font-size:16px!important}
   function starCumulative(){
     var total = 0, first = null;
     entries.forEach(function(e){
-      if(e.dir !== "daily" || String(e.text || "").indexOf("星城") === -1) return;
-      total += e.amt;
+      if(isStarEntry(e)) total += e.amt;
+      else if(isStarMoveEntry(e)) total -= e.amt;
+      else return;
       if(!first || e.date < first) first = e.date;
     });
     return { total:total, first:first, has:first !== null };
@@ -1393,7 +1458,7 @@ textarea,select{font-size:16px!important}
     var bal = 0;
     dailyPuts.forEach(function(p){ if(match(p.date)) bal += p.amt; });
     entries.forEach(function(e){
-      if(e.dir === "debt" || !match(e.date)) return;
+      if(e.dir === "debt" || isStarEntry(e) || isStarMoveEntry(e) || !match(e.date)) return;
       if(e.amt > 0){ if(!isSaveEntry(e)) bal += e.amt; }
       /* 一般花掉是負數，直接扣這一池；領-是從總帳領進來這一池，加回來 */
       else bal += isWithdrawEntry(e) ? -e.amt : e.amt;
@@ -1422,8 +1487,8 @@ textarea,select{font-size:16px!important}
      課金 6,000、花掉 2,795 → 兩池總額 35,205、總帳 24,000、
      本週現金帳 11,205；下週掃回 → 總帳 35,205、本週現金帳 0，總額不變 */
   function cumulativeNow(){
-    return (currentAssets || 0)
-      + flowBetween(assetsMonth, nextMonthKey(currentMonthKey())).net;
+    var f = flowBetween(assetsMonth, nextMonthKey(currentMonthKey()));
+    return (currentAssets || 0) + f.net + f.starMove;
   }
   /* 總帳池＝兩池總額－本週現金帳。隔週掃回就靠這條：新的一週本週現金帳
      只剩本週進出（還沒進出就是 0），上週餘額自然全留在總帳裡，
@@ -1468,6 +1533,7 @@ textarea,select{font-size:16px!important}
   function sums(list, forDir){
     var inc = 0, exp = 0;
     list.forEach(function(e){
+      if(isStarEntry(e) || isStarMoveEntry(e)) return;
       /* 日常本的 + 明細不算進日常總額（上面只看每日開銷儲值放多少）；
          同一筆在收入本算進帳，所以看的是算哪一本、不是這筆存在哪一本 */
       if(e.amt >= 0){ if(forDir !== "daily") inc += e.amt; }
@@ -1507,7 +1573,7 @@ textarea,select{font-size:16px!important}
   function displaySum(list, forDir){
     var bal = 0;
     /* 課金儲值與領-都是搬池、不計正負，不然領進餘額又花掉會重複算 */
-    list.forEach(function(e){ if(!e.isPut && !isWithdrawEntry(e)) bal += e.amt; });
+    list.forEach(function(e){ if(!e.isPut && !isWithdrawEntry(e) && !isStarEntry(e) && !isStarMoveEntry(e)) bal += e.amt; });
     return bal;
   }
 
@@ -1855,13 +1921,17 @@ textarea,select{font-size:16px!important}
        資產領-同理：只有「資產領／剪」緊貼著 -（資產領-8000、剪-8000、房租資產領-8000）
        才算從總帳領進揮霍餘額；舊打法領-也照樣認，不用改習慣；
        領錢-200、剪頭髮-500 這種後面不是 -，照一般 - 從揮霍餘額花掉 */
-    var save = sign > 0 && /存\s*\+/.test(s);
-    var withdraw = sign < 0 && /(?:資產領|剪|領)\s*-/.test(s);
+    /* 星城池：星城存+＝把星城池錢放進總帳袋子；其他有星城兩字的 +/- 只進星城池 */
+    var starMove = sign > 0 && /星城\s*存\s*\+/.test(s);
+    var star = !starMove && s.indexOf("星城") !== -1;
+    var save = !star && !starMove && sign > 0 && /存\s*\+/.test(s);
+    var withdraw = !star && sign < 0 && /(?:資產領|剪|領)\s*-/.test(s);
     var src = save ? s.replace(/(?:資產)?存\s*(?=\+)/, "")
             : withdraw ? s.replace(/(?:資產領|剪|領)\s*(?=-)/, "") : s;
     var text = src.replace(/[+\-]/," ").replace(numMatch[0]," ")
                 .replace(/\s+/g," ").trim();
-    return { amt: sign * amt, text: text || "明細", save: (save || withdraw) ? 1 : 0 };
+    return { amt: sign * amt, text: text || "明細", save: (save || withdraw) ? 1 : 0,
+             star: star ? 1 : 0, starMove: starMove ? 1 : 0 };
   }
 
   /* ---------- 倒數提醒 ----------
@@ -2119,8 +2189,10 @@ textarea,select{font-size:16px!important}
   function renderCards(){
     var d = new Date(), html = "";
     $("cards").style.gridTemplateColumns = dir === "debt" ? "1fr 1fr" : "";
+    $("cards").className = "cards" + (dir === "work" ? " incomeMini" : "");
     /* 本月兩小格只有開銷頁有，收入／債務不顯示 */
     $("monthCards").style.display = "none";
+    $("incomeMonthCards").style.display = "none";
     if(dir === "debt"){
       /* 上面兩格：欠他總額＝目前欠他、欠我＝目前欠我，兩邊不相扣；
          兩小行唯讀自動顯示同一組數字，名單增刪、還款／收回自動加減 */
@@ -2145,7 +2217,7 @@ textarea,select{font-size:16px!important}
       var wf2 = weeklyFlow();
       var mf = monthlyFlow();
       var bal2 = walletBalance();
-      html = card("本週總課金", "+" + fmt(wf2.topup), "plus")
+      html = card("本週口袋現金", "+" + fmt(wf2.topup), "plus")
            + card("本週揮霍", "−" + fmt(wf2.spent), "minus")
            + card("剩下的揮霍額度", signed(bal2), bal2 < 0 ? "minus" : "plus");
       $("monthCards").style.display = "";
@@ -2169,6 +2241,16 @@ textarea,select{font-size:16px!important}
         : card("本週進帳", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
           + card("本週課金", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
           + card("本週花掉", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"');
+      /* 本月也要跑出來：照日曆月，本月進帳／花掉／正負小格，星城不進本月正負 */
+      var mf2 = monthlyFlow();
+      $("incomeMonthCards").style.display = "grid";
+      $("incomeMonthCards").innerHTML = assetsUnlocked
+        ? card("本月進帳", "+" + fmt(mf2.inc), "plus")
+          + card("本月花掉", "−" + fmt(mf2.spent), "minus")
+          + card("本月正負", signed(mf2.net), mf2.net < 0 ? "minus" : "plus")
+        : card("本月進帳", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
+          + card("本月花掉", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"')
+          + card("本月正負", MASK, "masked", ' data-unlock="1" title="點一下輸入密碼顯示"');
     }
     $("cards").innerHTML = html;
     function card(lab, val, cls, attr){
@@ -2192,7 +2274,7 @@ textarea,select{font-size:16px!important}
     if(dir !== "daily") return;
     var spent = 0, t = todayStr();
     ofDir("daily").forEach(function(e){
-      if(e.amt < 0 && !isWithdrawEntry(e) && e.date === t) spent += -e.amt;
+      if(e.amt < 0 && !isWithdrawEntry(e) && !isStarEntry(e) && e.date === t) spent += -e.amt;
     });
     /* 今日揮霍額度就是本週現金帳，同一個數字：本週課金儲值＋領-＋一般 + －本週花掉，
        存+不進這裡、領-加進這裡；隔週上週餘額掃回總帳、這格重新從 0 起。
@@ -2226,10 +2308,14 @@ textarea,select{font-size:16px!important}
        領-從總帳總帳提領進揮霍餘額（之後一般 - 才從餘額花掉） */
     var amtHtml = e.isPut
       ? '<div class="amt move">搬入 ' + fmt(e.amt) + "</div>"
+      : isStarMoveEntry(e)
+      ? '<div class="amt move">搬入總帳 ' + fmt(e.amt) + "</div>"
       : isWithdrawEntry(e)
       ? '<div class="amt move">搬入 ' + fmt(-e.amt) + "</div>"
       : '<div class="amt ' + (e.amt < 0 ? "minus" : "plus") + '">' + signed(e.amt) + "</div>";
     var poolTag = e.isPut ? ""
+      : isStarMoveEntry(e) ? "・星城池放進總帳"
+      : isStarEntry(e) ? "・星城池"
       : e.amt > 0 ? "・" + (isSaveEntry(e) ? "總帳增加" : "進揮霍餘額")
       : isWithdrawEntry(e) ? "・總帳提領進揮霍餘額" : "";
     return '<div class="row"><div class="tx"><div class="t">' + esc(e.text) + '</div>'
@@ -2270,6 +2356,7 @@ textarea,select{font-size:16px!important}
     /* 名單搜尋框只在債務出現；沒解鎖不能打，點一下先跳密碼 */
     $("debtSearchWrap").style.display = dir === "debt" ? "" : "none";
     if(dir === "debt"){
+      $("starWrap").style.display = "none";
       var dq = $("debtQ");
       dq.readOnly = !assetsUnlocked;
       dq.className = assetsUnlocked ? "" : "lockedInput";
@@ -2300,15 +2387,27 @@ textarea,select{font-size:16px!important}
     $("recentTitle").textContent = "總明細";
     if(!assetsUnlocked){
       /* 總明細全碼：只顯示一格亂碼，品項、日期、金額、筆數都不露，也不能改刪 */
+      $("starWrap").style.display = "none";
       $("recentN").textContent = MASK;
       $("recent").innerHTML = maskedBoxHtml();
       return;
     }
-    var all = displayEntries(dir);
+    /* 星城另外拉出來：總明細不混星城，下面單獨一份星城明細 */
+    var all = displayEntries(dir).filter(function(e){
+      return !isStarEntry(e) && !isStarMoveEntry(e);
+    });
     var list = sortDesc(all).slice(0,10);
     $("recentN").textContent = all.length ? "共 " + all.length + " 筆" : "";
     $("recent").innerHTML = list.length ? list.map(rowHtml).join("")
       : '<div class="empty">尚無紀錄</div>';
+    var starAll = sortDesc(entries.filter(function(e){
+      return isStarEntry(e) || isStarMoveEntry(e);
+    }));
+    $("starWrap").style.display = starAll.length ? "" : "none";
+    if(starAll.length){
+      $("starN").textContent = "共 " + starAll.length + " 筆・星城池 " + signed(starCumulative().total);
+      $("starRecent").innerHTML = starAll.slice(0,10).map(rowHtml).join("");
+    }
   }
 
   function showHint(msg){
@@ -2347,7 +2446,7 @@ textarea,select{font-size:16px!important}
       entries.forEach(function(e){
         if(e.id === editingId){
           e.amt = r.amt; e.text = r.text;
-          e.save = r.save;
+          e.save = r.save; e.star = r.star; e.starMove = r.starMove;
         }
       });
       endEdit();
@@ -2355,7 +2454,7 @@ textarea,select{font-size:16px!important}
       var nid = Date.now();
       entries.forEach(function(e){ if(e.id >= nid) nid = e.id + 1; });
       entries.push({ id: nid, dir: dir, amt: r.amt, text: r.text,
-                     save: r.save, date: todayStr() });
+                     save: r.save, star: r.star, starMove: r.starMove, date: todayStr() });
       $("inp").value = "";
     }
     save(); renderAll();
@@ -2371,7 +2470,11 @@ textarea,select{font-size:16px!important}
     syncDirs(); goPage("book", true); /* 已解鎖才按得到修改，跳記帳頁是操作流程，不上鎖 */
     /* 總帳增加那筆帶回「資產存+金額」、資產領進餘額那筆帶回「資產領-金額」改，
        存回去才不會變成一般 + -（資產領-變一般 - 就會變成直接花掉） */
-    $("inp").value = isSaveEntry(e)
+    $("inp").value = isStarMoveEntry(e)
+      ? "星城存+" + Math.abs(e.amt)
+      : isStarEntry(e)
+      ? "星城" + (e.amt < 0 ? "-" : "+") + Math.abs(e.amt)
+      : isSaveEntry(e)
       ? "資產存+" + Math.abs(e.amt) + (e.text && e.text !== "明細" ? " " + e.text : "")
       : isWithdrawEntry(e)
       ? "資產領-" + Math.abs(e.amt) + (e.text && e.text !== "明細" ? " " + e.text : "")
@@ -2444,6 +2547,7 @@ textarea,select{font-size:16px!important}
       return;
     }
     $("listTitle").textContent = "總明細";
+    $("starListWrap").style.display = "none";
     if(!assetsUnlocked){
       /* 明細分頁總明細全碼：每日合計、總合計、筆數都不露，只顯示一格亂碼 */
       $("listN").textContent = MASK;
@@ -2452,14 +2556,24 @@ textarea,select{font-size:16px!important}
     }
     var q = $("q").value.trim();
     var list = sortDesc(displayEntries(dir).filter(function(e){
+      if(isStarEntry(e) || isStarMoveEntry(e)) return false;
       var pool = e.isPut ? ""
         : e.amt > 0 ? (isSaveEntry(e) ? "總帳增加" : "進揮霍餘額")
         : isWithdrawEntry(e) ? "總帳提領進揮霍餘額" : "";
       return inMonth(e, viewY, viewM)
         && (!q || e.text.indexOf(q) !== -1 || pool.indexOf(q) !== -1);
     }));
+    var starList = sortDesc(entries.filter(function(e){
+      return (isStarEntry(e) || isStarMoveEntry(e)) && inMonth(e, viewY, viewM)
+        && (!q || e.text.indexOf(q) !== -1 || "星城明細".indexOf(q) !== -1);
+    }));
     $("listN").textContent = list.length
       ? list.length + " 筆・" + signed(displaySum(list, dir)) : "";
+    if(starList.length){
+      $("starListWrap").style.display = "";
+      $("starListN").textContent = starList.length + " 筆・星城池 " + signed(starCumulative().total);
+      $("starMonthList").innerHTML = starList.map(rowHtml).join("");
+    }
     if(!list.length){
       $("monthList").innerHTML = '<div class="empty">' + (q ? "找不到符合的明細" : "這個月尚無紀錄") + "</div>";
       return;
@@ -2657,6 +2771,55 @@ textarea,select{font-size:16px!important}
   }
   function closeBackupRemind(){ $("backupRemind").className = "lock"; }
 
+  /* ---------- 第一次開分頁的說明：每頁只跳一次，收入說明不提星城 ---------- */
+  var GUIDE_KEY = "sin03-guide-seen-v1";
+  var GUIDES = {
+    daily:{ title:"日常開銷", html:
+      "課金儲值是從<b>總帳現金袋</b>拿錢放口袋。<br>"
+      + "打「午餐-100」花掉、「薪水+30000」進口袋現金、"
+      + "「資產存+5000」直接放回現金袋。<br>"
+      + "這週沒花完的，下週自動回現金袋。" },
+    work:{ title:"收入", html:
+      "<b>總帳</b>是現金袋裡的錢，<b>本週現金</b>是口袋裡的錢，"
+      + "<b>本週正負</b>是這週賺或花。<br>"
+      + "下面小格看本週、本月進帳跟花掉。<br>"
+      + "沒解鎖全部打碼，點一下輸入密碼才看得到。" },
+    debt:{ title:"債務", html:
+      "欠人家的跟人家欠你的<b>分開記</b>，不互相扣。<br>"
+      + "點名字看明細，還了就按還款、收回來按收回。<br>"
+      + "沒解鎖名字跟金額都打碼。" }
+  };
+  var guideDir = null;
+  function guideSeen(){
+    try{ return JSON.parse(localStorage.getItem(GUIDE_KEY) || "{}") || {}; }
+    catch(e){ return {}; }
+  }
+  function maybeShowGuide(d){
+    if(!GUIDES[d] || guideSeen()[d]) return false;
+    guideDir = d;
+    $("guideTitle").textContent = GUIDES[d].title;
+    $("guideDesc").innerHTML = GUIDES[d].html;
+    $("guideOverlay").className = "lock show";
+    setTimeout(function(){ $("guideOk").focus(); }, 60);
+    return true;
+  }
+  var initRemindsDone = false;
+  function initReminds(){
+    if(initRemindsDone) return;
+    initRemindsDone = true;
+    if(maybeShowCountRemind()) backupRemindDeferred = true;
+    else maybeShowBackupRemind();
+  }
+  function closeGuide(){
+    if(guideDir){
+      var seen = guideSeen(); seen[guideDir] = 1;
+      try{ localStorage.setItem(GUIDE_KEY, JSON.stringify(seen)); }catch(e){}
+      guideDir = null;
+    }
+    $("guideOverlay").className = "lock";
+    initReminds();
+  }
+
   /* ---------- 切換 ---------- */
   function syncDirs(){
     var btns = $("dirs").querySelectorAll("button");
@@ -2803,6 +2966,11 @@ textarea,select{font-size:16px!important}
     if(newDir !== dir) lockNow(); /* 切到別的帳本就上鎖，全部遮回亂碼 */
     dir = newDir;
     syncDirs(); renderAll();
+    maybeShowGuide(dir); /* 第一次開這個分頁跳說明，看過就不再跳 */
+  });
+  $("guideOk").addEventListener("click", closeGuide);
+  $("guideOverlay").addEventListener("click", function(ev){
+    if(ev.target === this) closeGuide();
   });
   $("nav").addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-page]");
@@ -2992,7 +3160,8 @@ textarea,select{font-size:16px!important}
         /* 存+／領-旗標跟著備份走；舊備份沒旗標，+ 照文字認存、- 一律當一般花掉 */
         return normalizeEntry({ id:+e.id, dir:e.dir, amt:+e.amt,
           text:String(e.text || "明細"), date:String(e.date),
-          save:(e.save === undefined ? undefined : (e.save ? 1 : 0)) });
+          save:(e.save === undefined ? undefined : (e.save ? 1 : 0)),
+          star:(e.star ? 1 : 0), starMove:(e.starMove ? 1 : 0) });
       });
       /* 債務登記跟著備份走；舊備份的債務筆（＋借入／－還款）搬成登記不遺失 */
       var legacyDebts = clean.filter(function(e){ return e.dir === "debt"; });
@@ -3147,9 +3316,8 @@ textarea,select{font-size:16px!important}
   });
 
   renderAll();
-  /* 打開先看倒數提醒（明天／今天到期），有跳就等關掉再接備份提醒 */
-  if(maybeShowCountRemind()) backupRemindDeferred = true;
-  else maybeShowBackupRemind(); /* 只在打開時檢查一次，換頁不重跳 */
+  /* 第一次開先跳日常開銷說明，關掉再接倒數／備份提醒，不疊在一起 */
+  if(!maybeShowGuide(dir)) initReminds();
 })();
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
